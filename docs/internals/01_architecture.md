@@ -1,11 +1,51 @@
 # Architecture
 
-Whisper learns verbatim transcripts. The cleanup model learns from ASR errors on separate recordings. Keep test audio out of both training stages.
+## General cleanup first
 
-Synthetic speech and personal corrections converge at reviewed text pairs.
-Keep generation, review and [training](../operations/01_training.md) separate so model predictions never become labels automatically.
+[Feder](https://github.com/KyleDerZweite/feder) is the first intended consumer.
+A useful cleanup model should work for someone who has never shared a recording.
+Personalization should preserve that starting point so users can compare versions
+and roll back independently.
 
-The evaluator starts after speech recognition and ends before paste. It sends
+1. **General training.** Write clean German, English and mixed-language targets.
+   Add hesitations, repetitions and self-corrections to a separate spoken version.
+   Synthesize it with different voices and transcribe it with the recognizers
+   users run. Review the transcript against the original target. Include clean
+   inputs that should pass through unchanged and dictionary terms that should
+   be ignored. Reject pairs that require guessing a missing fact.
+2. **Private adaptation.** Start from a versioned general cleanup checkpoint.
+   Continue tuning a local copy on approved personal corrections. Keep the
+   general weights unchanged and record the parent revision. Personal audio,
+   transcripts, dictionaries and derived adapters stay local. Keep them out
+   of public releases, synthetic datasets and remote training jobs.
+
+The [current trainer](../../train.py) initializes a fresh LoRA adapter on each
+run. The first milestone is a general checkpoint that beats copying the raw
+transcript on unseen scenarios while preserving clean inputs. Loading that
+checkpoint for continued training is the next capability to add.
+
+## Speech recognition and review
+
+The general cleanup model can be trained before personal audio is available.
+For private adaptation, inventory recordings locally and group them by source
+utterance before splitting. A local review interface should let the speaker
+play a clip, compare recognizer outputs, edit both labels and accept or reject
+the pair. For example, “Tuesday, sorry, Wednesday” belongs in the verbatim
+label. “Wednesday” is the cleanup target.
+
+Compare Whisper, Parakeet and Qwen-ASR on the same held-out clips before
+selecting a recognizer for Feder. The [speech workflow](../operations/02_speech.md)
+currently supports Whisper adaptation. Train ASR on verbatim labels, then
+run the chosen recognizer on separate clips to collect realistic cleanup inputs.
+
+## Evaluation before integration
+
+Compare copy-through, general cleanup and private cleanup on both synthetic
+and personal holdouts. Keep the recognizer fixed for this comparison. Change
+only the recognizer when measuring ASR gains against verbatim labels. Reserve
+the blind test set for release decisions.
+
+The stock chat baseline runs after speech recognition and before paste. It sends
 one synthetic example per request to a local chat server. The reference stays
 outside the prompt. A trusted dictionary supplies spelling hints. Feder's
 contextual keep rules should remain authoritative in any future integration.

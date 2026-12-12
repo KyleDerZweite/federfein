@@ -15,16 +15,19 @@ Nothing reads application journals or uploads samples automatically.
 ## Local pilot
 
 Install uv and Just. Run `just setup-training` for a CPU environment.
-Use one or both files as appropriate.
+Use reviewed synthetic pairs for the general model.
 
 ```sh
-just train .local/approved.jsonl .local/personal.jsonl --output .local/run-01
+just train .local/approved.jsonl --output .local/run-01
 ```
 
 The first run downloads Qwen/Qwen3.5-0.8B-Base. For a CUDA machine with
 PyTorch already installed, install transformers==5.27.1 and peft==0.22.0
 in that environment and run `python train.py` with the same arguments.
-Keep private inputs local unless explicitly cleared for the machine in use.
+Keep private inputs and adapters local. For a separate personal baseline,
+see the [local recording workflow](../../README.md#with-local-recordings).
+The [two-stage strategy](../internals/01_architecture.md#general-cleanup-first)
+requires continued training from a general adapter, which is still planned.
 
 ## Model contract
 
@@ -63,7 +66,7 @@ Hub client or HF_TOKEN in the environment. Keep credentials out of commands.
 Run `just push-reviewed OWNER/DATASET PATH_TO_TRAIN_JSONL` only for data
 cleared for remote use. This replaces train.jsonl in that repository and
 prints the dataset commit ID. Only raw, terms and target are transferred.
-Keep personal corrections out of this step unless explicitly approved.
+Only send reviewed synthetic pairs. Keep personal corrections local.
 
 Open the [Colab notebook](../../train_colab.ipynb) on a fresh GPU runtime.
 Set both private repository IDs and the full dataset commit ID. Configure
@@ -81,7 +84,7 @@ commands allocate no runtime. An L4 job consumes account compute units.
 Run `just train-colab-smoke .local/approved.jsonl` for a small reviewed file
 or `just train-colab .local/approved.jsonl` for a longer run. Both send the
 selected raw text, dictionary and correction directly to Google together
-with the training code and public benchmark. Only use cloud-approved data.
+with the training code and public benchmark. Only use approved synthetic pairs.
 The CLI route needs no private Hub credentials. It downloads the public base
 on the VM and returns the adapter and metrics to .local/federfine-*/.
 

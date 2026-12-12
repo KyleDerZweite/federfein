@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="https://github.com/KyleDerZweite/feder"><strong>Feder</strong></a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="SECURITY.md">Security</a>
@@ -13,27 +14,13 @@
 
 <p align="center"><img src=".github/readme/hero.webp" width="100%" alt="A turquoise waveform passes through a feather and becomes lines of text." /></p>
 
-Train Whisper on what you actually said, including hesitations. Then run the
-adapter on fresh recordings and train a second model to turn its transcripts
-into the text you meant to write.
+[Feder](https://github.com/KyleDerZweite/feder) is the first dictation app we
+want to support. Our [training strategy](docs/internals/01_architecture.md#general-cleanup-first)
+starts with a general cleanup model trained on synthetic dictation. A private
+second pass will adapt it to your vocabulary and the mistakes your recognizer
+makes. You can also fine-tune Whisper separately on verbatim transcripts.
 
 ## Quick start
-
-### With local recordings
-
-[Prepare a recording manifest](docs/operations/02_speech.md) from any dictation
-app. Keep audio and reviewed labels in .local/. The following commands create
-separate adapters and leave your installed recognizer untouched.
-
-```sh
-just setup-training
-just speech .local/clips.jsonl .local/asr
-just speech .local/clips.jsonl .local/candidates.jsonl --split cleanup --adapter .local/asr
-```
-
-Review the candidates. Save the pairs you approve in .local/approved.jsonl
-and run `just train .local/approved.jsonl`. Existing text pairs work too.
-No personal data is uploaded by these commands.
 
 ### With synthetic speech
 
@@ -48,13 +35,31 @@ just review
 ```
 
 Read each candidate in `.local/review.jsonl`. Copy only unambiguous pairs to
-`.local/approved.jsonl`. Start with [six synthetic seeds](seeds.jsonl) or skip
-speech generation and use your own reviewed JSONL.
+`.local/approved.jsonl`. Start with [six synthetic seeds](seeds.jsonl) or use
+your own reviewed synthetic pairs.
 
 ```sh
 just setup-training
 just train .local/approved.jsonl
 ```
+
+### With local recordings
+
+[Prepare a recording manifest](docs/operations/02_speech.md) from any dictation
+app. Keep audio and reviewed labels in .local/. The following commands create
+separate adapters and leave your installed recognizer untouched.
+
+```sh
+just setup-training
+just speech .local/clips.jsonl .local/asr
+just speech .local/clips.jsonl .local/candidates.jsonl --split cleanup --adapter .local/asr
+```
+
+Review the candidates. Save the pairs you approve in .local/personal.jsonl
+and run `just train .local/personal.jsonl --output .local/personal-baseline`.
+This creates a fresh adapter from the base model. Continuing from a general
+adapter is planned. Keep personal pairs separate from synthetic training data.
+No personal data is uploaded by these commands.
 
 The [training guide](docs/operations/01_training.md) covers personal data,
 CPU and GPU setup, the model format and limits of this early pipeline.
