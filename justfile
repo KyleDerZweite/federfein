@@ -20,7 +20,7 @@ clean:
 setup-voices:
     uv venv --allow-existing --python 3.12 .local/tts
     uv pip install --python .local/tts/bin/python piper-tts==1.3.0
-    .local/tts/bin/python -m piper.download_voices --data-dir .local/voices de_DE-thorsten-medium en_US-lessac-medium
+    .local/tts/bin/python -m piper.download_voices --data-dir .local/voices de_DE-thorsten-medium en_US-lessac-medium de_DE-kerstin-low en_US-ryan-medium
 
 generate:
     python3 generate.py
@@ -37,3 +37,22 @@ setup-training:
 [positional-arguments]
 train +args:
     .local/train/bin/python train.py "$@"
+
+corpus:
+    python3 corpus.py
+
+[positional-arguments]
+batch *args:
+    python3 batches.py "$@"
+
+[positional-arguments]
+curate *args:
+    python3 curate.py "$@"
+
+[positional-arguments]
+benchmark *args:
+    .local/train/bin/python benchmark.py "$@"
+
+[positional-arguments]
+push-reviewed repo file:
+    .local/train/bin/python registry.py "$@"

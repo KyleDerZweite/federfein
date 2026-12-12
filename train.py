@@ -5,24 +5,32 @@ import json
 from pathlib import Path
 
 
+def serialize(row):
+    return (
+        json.dumps(
+            {"terms": row.get("terms", []), "raw": row["raw"].strip()},
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+
+
 def load_pairs(paths):
     reserved = {
-        row["target"] for row in read_rows(Path(__file__).with_name("examples.jsonl"))
+        text
+        for row in read_rows(Path(__file__).with_name("examples.jsonl"))
+        for text in (row["raw"], row["target"])
     }
     pairs = {}
     for path in paths:
         for row in read_rows(path):
+            if row.get("split", "train") != "train":
+                raise ValueError(f"{path}: held-out data cannot be trained on")
             raw, target = row["raw"].strip(), row["target"].strip()
             if not raw or not target or target in reserved or raw in reserved:
                 raise ValueError(f"{path}: empty pair or reserved evaluation text")
-            prompt = (
-                json.dumps(
-                    {"terms": row.get("terms", []), "raw": raw},
-                    ensure_ascii=False,
-                    sort_keys=True,
-                )
-                + "\n"
-            )
+            prompt = serialize(row)
             if pairs.setdefault(prompt, target) != target:
                 raise ValueError(f"{path}: conflicting targets")
     if not pairs:

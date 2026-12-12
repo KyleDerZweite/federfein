@@ -27,7 +27,7 @@ just review
 just review --model qwen3.5:0.8b
 ```
 
-Setup downloads Piper plus Thorsten and Lessac voices under .local/.
+Setup downloads Piper plus Thorsten, Kerstin, Lessac and Ryan voices under .local/.
 Generation reads seeds.jsonl, synthesizes the spoken variant (or the clean
 target), resamples to 16 kHz mono and runs automatic language detection.
 For another small batch use `python3 generate.py --seeds path/to/batch.jsonl`.
@@ -39,3 +39,31 @@ names and reversals that cannot be recovered from the transcript and dictionary.
 Keep correct raw transcripts as identity cases. Review runs cleanup separately
 and never rewrites labels. Group all variants of a source into one split.
 These six examples exercise the pipeline and are unsuitable for blind scoring.
+
+## Resumable corpus
+
+After the speech setup above, run these commands from the checkout.
+
+```sh
+just corpus
+just batch
+```
+
+The first command expands 20 authored scenarios into 2,000 clean prompts
+under .local/. Names and days vary within a scenario. Four voices, three
+speaking rates, repetitions, false starts and dictionary distractors vary
+the spoken input. Entire scenarios are reserved for validation (300 prompts).
+These are controlled variations of a small number of templates. Use separate,
+freely written dictations for a blind benchmark.
+
+Each batch transcribes up to 12 items. Use `just batch --limit 3` for three
+more batches. Reruns skip completed files. The directory key depends on the
+seeds, model path and batch size. Use a new model path when replacing weights.
+Only run one writer per directory.
+
+Run `just curate DIRECTORY` with the printed batch directory. Accept, edit
+the target, reject, skip or quit. Decisions persist immediately. On exit,
+the tool rebuilds train.jsonl and validation.jsonl from the decisions.
+Keep manual corrections in a separate file. Validation can be empty until
+the corresponding examples have been reviewed. Do not copy generated
+transcripts into the public repository.

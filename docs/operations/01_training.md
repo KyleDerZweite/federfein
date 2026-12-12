@@ -40,5 +40,27 @@ It cannot detect paraphrases or judge meaning. Split long examples before
 training. The pilot refuses sequences over 2,048 tokens.
 
 The output directory holds a PEFT adapter and tokenizer. Keep the matching
-base model available. This pilot has no validation loop, automatic model
-selection, GGUF export or Hub upload yet.
+base model available. This pilot has no checkpoint selection or GGUF export.
+
+## Evaluate
+
+Run `just benchmark --adapter .local/run-01` for the public examples. To use
+a reviewed holdout, add its validation.jsonl path. The evaluator reports the
+copy baseline and adapter on the same inputs. Exact matches include case and
+punctuation. WER uses whitespace tokens and CER uses Unicode code points.
+Both rates sum edits across the corpus before dividing by reference length.
+Length ratio compares total characters. Term recall counts distinct expected
+terms per example. Distractor rate counts new insertions of terms absent
+from both the transcript and target. Missing denominators produce null.
+Generation is capped at twice the prompt length or 512 new tokens, whichever
+is smaller. Inspect long examples separately.
+
+## Private registry
+
+For an optional remote run, first create a private Hugging Face dataset
+repository and a separate private model repository. Use a locally authenticated
+Hub client or HF_TOKEN in the environment. Keep credentials out of commands.
+Run `just push-reviewed OWNER/DATASET PATH_TO_TRAIN_JSONL` only for data
+cleared for remote use. This replaces train.jsonl in that repository and
+prints the dataset commit ID. Only raw, terms and target are transferred.
+Keep personal corrections out of this step unless explicitly approved.

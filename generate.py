@@ -16,7 +16,7 @@ def candidate(seed, raw, model):
     return {
         **seed,
         "raw": raw.strip(),
-        "voice": VOICES[seed["lang"]],
+        "voice": seed.get("voice", VOICES[seed["lang"]]),
         "asr": model.name,
     }
 
@@ -27,7 +27,7 @@ def generate(seeds, model, cli, output):
         folder = Path(tmp)
         paths = []
         for i, seed in enumerate(seeds):
-            voice = VOICES[seed["lang"]]
+            voice = seed.get("voice", VOICES[seed["lang"]])
             wav = folder / f"{i}.wav"
             subprocess.run(
                 [
@@ -36,6 +36,8 @@ def generate(seeds, model, cli, output):
                     "piper",
                     "-m",
                     f".local/voices/{voice}.onnx",
+                    "--length-scale",
+                    str(seed.get("length_scale", 1.0)),
                     "-f",
                     str(folder / "speech.wav"),
                 ],
@@ -77,6 +79,7 @@ def generate(seeds, model, cli, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seeds", type=Path, default=Path("seeds.jsonl"))
+    parser.add_argument("--output", type=Path, default=Path(".local/review.jsonl"))
     args = parser.parse_args()
     seeds = [
         json.loads(line) for line in args.seeds.read_text(encoding="utf-8").splitlines()
@@ -85,5 +88,5 @@ if __name__ == "__main__":
         seeds,
         Path(os.environ["WHISPER_MODEL"]),
         os.getenv("WHISPER_CLI", "whisper-cli"),
-        Path(".local/review.jsonl"),
+        args.output,
     )

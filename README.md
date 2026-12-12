@@ -45,6 +45,14 @@ just train .local/approved.jsonl
 The [training guide](docs/operations/01_training.md) covers personal data,
 CPU and GPU setup, the model format and limits of this early pipeline.
 
+## Build a larger dataset
+
+Use the [batch workflow](docs/operations/00_development.md#resumable-corpus)
+to build 2,000 prompts, synthesize a dozen at a time and review the resulting
+pairs in the terminal. Train and validation scenarios stay separate.
+Compare a trained adapter against unchanged transcripts with
+`just benchmark --adapter .local/adapter`.
+
 ## Evaluate a stock chat model
 
 From the checkout, run the copy-through baseline with Python 3.11 or newer.
