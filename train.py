@@ -5,6 +5,15 @@ import json
 from pathlib import Path
 
 
+def base_dtype(torch):
+    # Emulated BF16 reports as supported on T4 but lacks native tensor cores.
+    if torch.cuda.is_available() and torch.cuda.is_bf16_supported(
+        including_emulation=False
+    ):
+        return torch.bfloat16
+    return torch.float32
+
+
 def serialize(row):
     return (
         json.dumps(
@@ -74,8 +83,9 @@ def main():
     data = [encode(tokenizer, pair) for pair in pairs]
     model = AutoModelForCausalLM.from_pretrained(
         args.base,
-        dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float32,
+        dtype=base_dtype(torch),
     )
+    print(f"Training on {device} with base weights in {model.dtype}", flush=True)
     model = get_peft_model(
         model,
         LoraConfig(

@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
-from train import read_rows, serialize
+from train import base_dtype, read_rows, serialize
 
 
 def distance(a, b):
@@ -64,7 +64,8 @@ def predict(rows, adapter):
     base = PeftConfig.from_pretrained(adapter).base_model_name_or_path
     tokenizer = AutoTokenizer.from_pretrained(adapter)
     model = AutoModelForCausalLM.from_pretrained(
-        base, dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float32
+        base,
+        dtype=base_dtype(torch),
     )
     model = (
         PeftModel.from_pretrained(model, adapter)

@@ -91,3 +91,9 @@ shutdown even on training errors. After a network failure or forced exit,
 check sessions and run `just colab-stop NAME` for the printed session if needed.
 The before, running and after snapshots show account-wide usage. Metering may
 lag and other sessions can affect the balance.
+
+The dedicated CLI worker checks for an L4 and native BF16 before training.
+It disables optional Hub kernels for reproducible startup and installs
+dependencies in a runtime-local environment. Training and evaluation select
+BF16 for base weights on native hardware. CPU and T4 use FP32. LoRA parameters
+may remain in FP32 for optimizer stability.

@@ -28,3 +28,18 @@ class TrainingTests(unittest.TestCase):
     def test_holdout(self):
         with self.assertRaises(ValueError):
             load_pairs([Path("examples.jsonl")])
+
+
+class PrecisionTests(unittest.TestCase):
+    def test_native_bf16_only(self):
+        from train import base_dtype
+
+        torch = Mock()
+        torch.cuda.is_available.return_value = True
+        torch.cuda.is_bf16_supported.return_value = False
+        self.assertIs(base_dtype(torch), torch.float32)
+        torch.cuda.is_bf16_supported.assert_called_once_with(including_emulation=False)
+        torch.cuda.is_bf16_supported.return_value = True
+        self.assertIs(base_dtype(torch), torch.bfloat16)
+        torch.cuda.is_available.return_value = False
+        self.assertIs(base_dtype(torch), torch.float32)
