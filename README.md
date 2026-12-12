@@ -24,6 +24,35 @@ makes. You can also fine-tune Whisper separately on verbatim transcripts.
 
 ## Quick start
 
+### Train on the reviewed dataset
+
+Start with the [4,034 synthetic pairs](https://huggingface.co/datasets/KyleDerErste/federfine-data/tree/3ff5704cee78069bdd97b2b1a4e0bd67660d3a7b).
+Install Just and uv, then run these commands from the repository root.
+
+```sh
+just setup-training
+just pilot
+```
+
+This checks the dataset and tokenizer locally. To spend compute units on an
+L4, [set up the Colab CLI](docs/operations/01_training.md#local-colab-cli)
+and run `just pilot-colab`. See the [run guide](docs/operations/01_training.md#public-pilot)
+for outputs and how to interpret the scores.
+
+```mermaid
+flowchart LR
+    A["4,034 synthetic pairs"] --> B["3,834 training pairs"]
+    A --> C["200 validation pairs"]
+    B --> D["Qwen3.5 0.8B + LoRA"]
+    D --> E["Compare adapter with copying"]
+    C --> E
+    F["24 meaning checks"] --> E
+    E --> G["Review predictions locally"]
+```
+
+See the [pipeline and source map](docs/internals/01_architecture.md#pipeline-and-source-map)
+for the optional speech path and the private adaptation plan.
+
 ### With synthetic speech
 
 Install Just, uv, FFmpeg and whisper-cli. Follow the
@@ -77,7 +106,7 @@ Compare a trained adapter against unchanged transcripts with
 `just benchmark --adapter .local/adapter`.
 
 For GPU training from your terminal, use the [Colab CLI workflow](docs/operations/01_training.md#local-colab-cli).
-For the browser workflow, see the [Colab notebook](train_colab.ipynb) and
+For the browser workflow, see the [Colab notebook](notebooks/train_colab.ipynb) and
 [private registry setup](docs/operations/01_training.md#private-registry).
 
 ## Evaluate a stock chat model
@@ -85,7 +114,7 @@ For the browser workflow, see the [Colab notebook](train_colab.ipynb) and
 From the checkout, run the copy-through baseline with Python 3.11 or newer.
 
 ```sh
-python3 federfine.py
+python3 -m federfine.evaluation.chat
 ```
 
 Expect 4/12 exact matches and 4/4 correct inputs preserved. Each MISS shows
@@ -95,11 +124,11 @@ With Ollama running locally, compare the stock chat model.
 
 ```sh
 ollama pull qwen3.5:0.8b
-python3 federfine.py --model qwen3.5:0.8b
+python3 -m federfine.evaluation.chat --model qwen3.5:0.8b
 ```
 
 For a chat GGUF already served by llama-server on port 8080, use
-`python3 federfine.py --llama`. Pass `--model` to override the server alias.
+`python3 -m federfine.evaluation.chat --llama`. Pass `--model` to override the server alias.
 
 ## What to look for
 

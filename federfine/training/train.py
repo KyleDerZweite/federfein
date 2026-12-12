@@ -5,6 +5,10 @@ import json
 from pathlib import Path
 
 
+BASE = "Qwen/Qwen3.5-0.8B-Base"
+REVISION = "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68"
+
+
 def base_dtype(torch):
     # Emulated BF16 reports as supported on T4 but lacks native tensor cores.
     if torch.cuda.is_available() and torch.cuda.is_bf16_supported(
@@ -29,7 +33,7 @@ def load_pairs(paths):
     reserved = {
         text
         for filename in ("examples.jsonl", "meaning.jsonl")
-        for row in read_rows(Path(__file__).with_name(filename))
+        for row in read_rows(Path(__file__).resolve().parents[2] / filename)
         for text in (row["raw"], row["target"])
     }
     pairs = {}
@@ -65,12 +69,23 @@ def encode(tokenizer, pair):
     return prefix + answer, [-100] * len(prefix) + answer
 
 
+def pad_batch(batch, eos):
+    width = max(len(ids) for ids, _ in batch)
+    ids = [x + [eos] * (width - len(x)) for x, _ in batch]
+    labels = [y + [-100] * (width - len(y)) for _, y in batch]
+    mask = [[1] * len(x) + [0] * (width - len(x)) for x, _ in batch]
+    return ids, labels, mask
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", type=Path, nargs="+")
-    parser.add_argument("--base", default="Qwen/Qwen3.5-0.8B-Base")
+    parser.add_argument("--base", default=BASE)
     parser.add_argument("--output", type=Path, default=Path(".local/adapter"))
+    parser.add_argument("--batch-size", type=int, default=1)
     args = parser.parse_args()
+    if args.batch_size < 1:
+        parser.error("Expected positive batch size")
     pairs = load_pairs(args.files)
     if args.output.exists():
         parser.error("Choose a new output directory")
@@ -80,17 +95,20 @@ def main():
 
     torch.manual_seed(42)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    tokenizer = AutoTokenizer.from_pretrained(args.base)
+    revision = REVISION if args.base == BASE else None
+    tokenizer = AutoTokenizer.from_pretrained(args.base, revision=revision)
     data = [encode(tokenizer, pair) for pair in pairs]
     model = AutoModelForCausalLM.from_pretrained(
         args.base,
         dtype=base_dtype(torch),
+        revision=revision,
     )
     print(f"Training on {device} with base weights in {model.dtype}", flush=True)
     model = get_peft_model(
         model,
         LoraConfig(
             task_type="CAUSAL_LM",
+            revision=revision,
             r=8,
             lora_alpha=16,
             target_modules=["q_proj", "v_proj"],
@@ -100,19 +118,26 @@ def main():
     optimizer = torch.optim.AdamW(
         (p for p in model.parameters() if p.requires_grad), lr=1e-4
     )
-    for step, index in enumerate(torch.randperm(len(data)).tolist(), 1):
-        ids, labels = data[index]
+    order = torch.randperm(len(data)).tolist()
+    for start in range(0, len(order), args.batch_size):
+        batch = [data[i] for i in order[start : start + args.batch_size]]
+        ids, labels, mask = pad_batch(batch, tokenizer.eos_token_id)
         optimizer.zero_grad()
         loss = model(
-            input_ids=torch.tensor([ids], device=device),
-            labels=torch.tensor([labels], device=device),
+            input_ids=torch.tensor(ids, device=device),
+            attention_mask=torch.tensor(mask, device=device),
+            labels=torch.tensor(labels, device=device),
             use_cache=False,
         ).loss
         if not torch.isfinite(loss):
             raise ValueError("Non-finite training loss")
         loss.backward()
         optimizer.step()
-        print(f"Step {step}/{len(data)} loss {loss.item():.4f}")
+        if start % (25 * args.batch_size) == 0 or start + len(batch) == len(data):
+            print(
+                f"Examples {start + len(batch)}/{len(data)} loss {loss.item():.4f}",
+                flush=True,
+            )
     model.save_pretrained(args.output)
     tokenizer.save_pretrained(args.output)
 

@@ -6,8 +6,8 @@ import json
 import os
 from pathlib import Path
 
-from generate import generate
-from train import read_rows
+from federfine.datasets.generate import generate
+from federfine.training.train import read_rows
 
 
 def batches(seeds, model, cli, root, limit, size=12):

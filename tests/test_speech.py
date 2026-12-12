@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from speech import recordings
+from federfine.training.speech import recordings
 
 
 class SpeechTests(unittest.TestCase):

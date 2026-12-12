@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
-from train import encode, load_pairs
+from federfine.training.train import encode, load_pairs
 
 
 class TrainingTests(unittest.TestCase):
@@ -32,7 +32,7 @@ class TrainingTests(unittest.TestCase):
 
 class PrecisionTests(unittest.TestCase):
     def test_native_bf16_only(self):
-        from train import base_dtype
+        from federfine.training.train import base_dtype
 
         torch = Mock()
         torch.cuda.is_available.return_value = True

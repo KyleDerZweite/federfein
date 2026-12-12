@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from generate import candidate, generate
+from federfine.datasets.generate import candidate, generate
 
 
 class GenerationTests(unittest.TestCase):
@@ -12,7 +12,7 @@ class GenerationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             candidate({"target": "Never infer missing speech."}, " ", Path("asr.bin"))
 
-    @patch("generate.subprocess.run")
+    @patch("federfine.datasets.generate.subprocess.run")
     def test_reference_stays_separate(self, run):
         def simulate(args, **kwargs):
             if args[0] == "whisper-cli":

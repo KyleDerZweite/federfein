@@ -12,6 +12,13 @@ The first request may include model loading time.
 
 Keep feedback under ignored .local/ and use invented examples in bug reports.
 
+## Public training workflow
+
+Use `just pilot` for local verification and `just pilot-colab` for a paid GPU
+run after training setup. See the [training guide](01_training.md#public-pilot).
+Run modules from the checkout root with `python -m federfine.<area>.<module>`.
+Tests live under `tests/` and run with `just test`.
+
 ## Synthetic speech pilot
 
 Install uv, Python 3.12, FFmpeg and a working whisper-cli. Set WHISPER_MODEL
@@ -30,7 +37,7 @@ just review --model qwen3.5:0.8b
 Setup downloads Piper plus Thorsten, Kerstin, Lessac and Ryan voices under .local/.
 Generation reads seeds.jsonl, synthesizes the spoken variant (or the clean
 target), resamples to 16 kHz mono and runs automatic language detection.
-For another small batch use `python3 generate.py --seeds path/to/batch.jsonl`.
+For another small batch use `python3 -m federfine.datasets.generate --seeds path/to/batch.jsonl`.
 Each successful run replaces .local/review.jsonl and removes temporary audio.
 Save reviewed results elsewhere before running another batch.
 

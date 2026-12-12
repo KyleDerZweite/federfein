@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
-from train import base_dtype, read_rows, serialize
+from federfine.training.train import base_dtype, read_rows, serialize
 
 
 def distance(a, b):
@@ -61,39 +61,66 @@ def predict(rows, adapter):
     from peft import PeftModel, PeftConfig
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    base = PeftConfig.from_pretrained(adapter).base_model_name_or_path
+    config = PeftConfig.from_pretrained(adapter)
+    base = config.base_model_name_or_path
     tokenizer = AutoTokenizer.from_pretrained(adapter)
     model = AutoModelForCausalLM.from_pretrained(
         base,
         dtype=base_dtype(torch),
+        revision=config.revision,
     )
     model = (
         PeftModel.from_pretrained(model, adapter)
         .to("cuda" if torch.cuda.is_available() else "cpu")
         .eval()
     )
-    for row in rows:
+    tokenizer.padding_side = "left"
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    prompts = [serialize(row) for row in rows]
+    order = sorted(range(len(rows)), key=lambda i: len(prompts[i]))
+    results = [""] * len(rows)
+    batch_size = 8 if model.device.type == "cuda" else 1
+    for start in range(0, len(order), batch_size):
+        indices = order[start : start + batch_size]
         encoded = tokenizer(
-            serialize(row), add_special_tokens=False, return_tensors="pt"
+            [prompts[i] for i in indices],
+            padding=True,
+            add_special_tokens=False,
+            return_tensors="pt",
         ).to(model.device)
         size = encoded.input_ids.shape[1]
+        limits = encoded.attention_mask.sum(dim=1).tolist()
         tokens = model.generate(
             **encoded,
             do_sample=False,
             max_new_tokens=min(512, size * 2),
-            pad_token_id=tokenizer.eos_token_id,
-        )[0, size:]
-        yield tokenizer.decode(tokens, skip_special_tokens=True).strip()
+            pad_token_id=tokenizer.pad_token_id,
+        )[:, size:].cpu()
+        for i, ids, length in zip(indices, tokens, limits, strict=True):
+            results[i] = tokenizer.decode(
+                ids[: 2 * length], skip_special_tokens=True
+            ).strip()
+    yield from results
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path, nargs="?", default=Path("examples.jsonl"))
     parser.add_argument("--adapter")
+    parser.add_argument("--predictions", type=Path)
     args = parser.parse_args()
     rows = list(read_rows(args.file))
     if not rows or any(row.get("split") == "train" for row in rows):
         parser.error("Expected nonempty evaluation data")
     print("Copy", json.dumps(metrics(rows, [row["raw"] for row in rows])))
     if args.adapter:
-        print("Adapter", json.dumps(metrics(rows, predict(rows, args.adapter))))
+        results = list(predict(rows, args.adapter))
+        print("Adapter", json.dumps(metrics(rows, results)))
+        if args.predictions:
+            args.predictions.write_text(
+                "".join(
+                    json.dumps(dict(row, prediction=result), ensure_ascii=False) + "\n"
+                    for row, result in zip(rows, results, strict=True)
+                )
+            )

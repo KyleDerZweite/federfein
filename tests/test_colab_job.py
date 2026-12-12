@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from colab_job import package, run
+from federfine.colab.colab_job import package, run
 
 
 class ColabTests(unittest.TestCase):
@@ -19,10 +19,11 @@ class ColabTests(unittest.TestCase):
                 self.assertEqual(
                     set(data.namelist()),
                     {
-                        "train.py",
+                        "federfine/training/train.py",
+                        "federfine/colab/remote_train.py",
                         "examples.jsonl",
                         "meaning.jsonl",
-                        "benchmark.py",
+                        "federfine/evaluation/benchmark.py",
                         "pairs.jsonl",
                     },
                 )
@@ -32,12 +33,16 @@ class ColabTests(unittest.TestCase):
                 )
 
     @patch("builtins.print")
-    @patch("colab_job.subprocess.check_output", return_value="usage")
-    @patch("colab_job.subprocess.run")
+    @patch("federfine.colab.colab_job.subprocess.check_output", return_value="usage")
+    @patch("federfine.colab.colab_job.subprocess.run")
     def test_stop_own_session_on_error(self, cli, usage, _):
         from contextlib import chdir
 
-        with TemporaryDirectory() as tmp, chdir(tmp), patch("colab_job.package"):
+        with (
+            TemporaryDirectory() as tmp,
+            chdir(tmp),
+            patch("federfine.colab.colab_job.package"),
+        ):
             cli.side_effect = [None, None, TimeoutError(), None]
             with self.assertRaises(TimeoutError):
                 run(Path("pairs.jsonl"), smoke=True)

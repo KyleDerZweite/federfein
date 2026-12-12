@@ -2,7 +2,7 @@ setup:
     python3 -m venv .venv
     .venv/bin/python -m pip install ruff==0.14.9
 dev:
-    python3 federfine.py
+    python3 -m federfine.evaluation.chat
 test:
     python3 -m unittest
 lint:
@@ -11,7 +11,7 @@ lint:
 fmt:
     .venv/bin/ruff format .
 build:
-    python3 -m compileall -q *.py
+    python3 -m compileall -q federfine tests
 check: lint test
 check-all: check build dev
 clean:
@@ -23,11 +23,11 @@ setup-voices:
     .local/tts/bin/python -m piper.download_voices --data-dir .local/voices de_DE-thorsten-medium en_US-lessac-medium de_DE-kerstin-low en_US-ryan-medium
 
 generate:
-    python3 generate.py
+    python3 -m federfine.datasets.generate
 
 [positional-arguments]
 review *args:
-    python3 federfine.py --examples .local/review.jsonl "$@"
+    python3 -m federfine.evaluation.chat --examples .local/review.jsonl "$@"
 
 setup-training:
     uv venv --allow-existing --python 3.12 .local/train
@@ -36,26 +36,26 @@ setup-training:
 
 [positional-arguments]
 train +args:
-    .local/train/bin/python train.py "$@"
+    .local/train/bin/python -m federfine.training.train "$@"
 
 corpus:
-    python3 corpus.py
+    python3 -m federfine.datasets.corpus
 
 [positional-arguments]
 batch *args:
-    python3 batches.py "$@"
+    python3 -m federfine.datasets.batches "$@"
 
 [positional-arguments]
 curate *args:
-    python3 curate.py "$@"
+    python3 -m federfine.datasets.curate "$@"
 
 [positional-arguments]
 benchmark *args:
-    .local/train/bin/python benchmark.py "$@"
+    .local/train/bin/python -m federfine.evaluation.benchmark "$@"
 
 [positional-arguments]
 push-reviewed repo file:
-    .local/train/bin/python registry.py "$@"
+    .local/train/bin/python -m federfine.datasets.registry "$@"
 
 colab-usage:
     colab usage
@@ -69,12 +69,18 @@ colab-stop name:
 
 [positional-arguments]
 train-colab source:
-    python3 colab_job.py "$1"
+    python3 -m federfine.colab.colab_job "$1"
 
 [positional-arguments]
 train-colab-smoke source=".local/synthetic-pilot.jsonl":
-    python3 colab_job.py --smoke "$1"
+    python3 -m federfine.colab.colab_job --smoke "$1"
 
 [positional-arguments]
 speech +args:
-    .local/train/bin/python speech.py "$@"
+    .local/train/bin/python -m federfine.training.speech "$@"
+
+pilot:
+    .local/train/bin/python -m federfine.training.pilot
+
+pilot-colab:
+    .local/train/bin/python -m federfine.training.pilot --launch

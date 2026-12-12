@@ -4,12 +4,13 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 import subprocess
 from uuid import uuid4
 from zipfile import ZipFile
 
-from train import load_pairs
+from federfine.training.train import load_pairs
 
 
 def package(source, archive):
@@ -19,17 +20,50 @@ def package(source, archive):
         for prompt, target in pairs
     )
     with ZipFile(archive, "x") as bundle:
-        for name in ("train.py", "benchmark.py", "examples.jsonl", "meaning.jsonl"):
+        for name in (
+            "federfine/colab/remote_train.py",
+            "federfine/training/train.py",
+            "federfine/evaluation/benchmark.py",
+            "examples.jsonl",
+            "meaning.jsonl",
+        ):
             bundle.write(name)
         bundle.writestr("pairs.jsonl", content)
 
 
-def run(source, smoke=False):
+def monitor(cli, name, folder, deadline):
+    log = folder / "training.log"
+    failures = 0
+    while time.monotonic() < deadline:
+        time.sleep(20)
+        try:
+            cli("download", "-s", name, "/content/training.log", str(log))
+        except subprocess.SubprocessError:
+            failures += 1
+            if failures >= 5:
+                raise
+            continue
+        failures = 0
+        lines = log.read_text(errors="replace").splitlines()
+        if lines:
+            print(lines[-1], flush=True)
+            if lines[-1] == "Adapter ready":
+                return
+            if lines[-1] == "Worker failed":
+                raise RuntimeError(f"Training failed. See {log}")
+    raise TimeoutError("Colab training exceeded the time limit")
+
+
+def run(source, smoke=False, pilot=False):
     name = "federfine-" + uuid4().hex[:10]
     folder = Path(".local") / name
     folder.mkdir(parents=True)
     archive = folder / "input.zip"
     package(source, archive)
+    if pilot:
+        with ZipFile(archive, "a") as bundle:
+            for file in ("validation.jsonl", "manifest.json"):
+                bundle.write(source.with_name(file), file)
     print(f"Session {name}, results in {folder}", flush=True)
 
     def cli(*args, timeout=120):
@@ -50,17 +84,43 @@ def run(source, smoke=False):
         usage("running")
         cli("upload", "-s", name, str(archive), "/content/input.zip")
         limit = 600 if smoke else 14400
-        cli(
-            "exec",
-            "-s",
-            name,
-            "--timeout",
-            str(limit),
-            "-f",
-            "remote_train.py",
-            timeout=limit,
-        )
-        cli("download", "-s", name, "/content/result.zip", str(folder / "result.zip"))
+        deadline = time.monotonic() + limit
+        for attempt in range(3):
+            try:
+                cli("exec", "-s", name, "-f", "federfine/colab/launch.py", timeout=45)
+                break
+            except subprocess.SubprocessError:
+                if attempt == 2:
+                    raise
+                time.sleep(5)
+        try:
+            monitor(cli, name, folder, deadline)
+        except (RuntimeError, TimeoutError, subprocess.SubprocessError) as error:
+            try:
+                cli(
+                    "download",
+                    "-s",
+                    name,
+                    "/content/adapter.zip",
+                    str(folder / "partial.zip"),
+                )
+            except subprocess.SubprocessError:
+                error.add_note("No partial adapter could be downloaded.")
+            raise
+        for attempt in range(3):
+            try:
+                cli(
+                    "download",
+                    "-s",
+                    name,
+                    "/content/result.zip",
+                    str(folder / "result.zip"),
+                )
+                break
+            except subprocess.SubprocessError:
+                if attempt == 2:
+                    raise
+                time.sleep(5)
         with ZipFile(folder / "result.zip") as result:
             for file in (
                 "adapter/adapter_config.json",

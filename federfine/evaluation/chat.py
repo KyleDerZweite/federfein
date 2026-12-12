@@ -89,7 +89,9 @@ if __name__ == "__main__":
         "--llama", action="store_true", help="Use llama-server on port 8080"
     )
     parser.add_argument(
-        "--examples", type=Path, default=Path(__file__).with_name("examples.jsonl")
+        "--examples",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "examples.jsonl",
     )
     args = parser.parse_args()
     examples = args.examples.read_text(encoding="utf-8")

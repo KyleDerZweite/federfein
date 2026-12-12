@@ -4,7 +4,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
-from train import read_rows
+from federfine.training.train import read_rows
 
 
 def write(path, rows):

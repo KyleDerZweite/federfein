@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from train import read_rows
+from federfine.training.train import read_rows
 
 
 def recordings(manifest):
@@ -91,7 +91,7 @@ def fit(rows, model, processor, output, device):
 
 def transcribe(rows, model, processor, output, device, adapter, split):
     import torch
-    from benchmark import metrics
+    from federfine.evaluation.benchmark import metrics
 
     if adapter:
         from peft import PeftModel

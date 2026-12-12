@@ -3,11 +3,11 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from batches import batches
-from benchmark import metrics
-from corpus import corpus
-from curate import curate, export, write
-from train import load_pairs, read_rows
+from federfine.datasets.batches import batches
+from federfine.evaluation.benchmark import metrics
+from federfine.datasets.corpus import corpus
+from federfine.datasets.curate import curate, export, write
+from federfine.training.train import load_pairs, read_rows
 
 
 class PipelineTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len({r["voice"] for r in rows}), 4)
 
     @patch("builtins.print")
-    @patch("batches.generate")
+    @patch("federfine.datasets.batches.generate")
     def test_resume_and_review(self, generate, _):
         def fake(rows, model, cli, path):
             path.parent.mkdir(exist_ok=True)
@@ -59,7 +59,7 @@ class PipelineTests(unittest.TestCase):
 
 class RegistryTests(unittest.TestCase):
     def test_public_repo_is_refused(self):
-        from registry import require_private
+        from federfine.datasets.registry import require_private
         from unittest.mock import Mock
 
         api = Mock()
@@ -68,7 +68,7 @@ class RegistryTests(unittest.TestCase):
             require_private(api, "user/data", "dataset")
 
     def test_public_repo_allowed_when_explicit(self):
-        from registry import upload_pairs
+        from federfine.datasets.registry import upload_pairs
         from unittest.mock import Mock
 
         api = Mock()
@@ -80,7 +80,7 @@ class RegistryTests(unittest.TestCase):
             api.upload_file.assert_called_once()
 
     def test_upload_excludes_spoken_and_metadata(self):
-        from registry import upload_pairs
+        from federfine.datasets.registry import upload_pairs
         from unittest.mock import Mock
 
         api = Mock()
@@ -101,7 +101,7 @@ class NotebookTests(unittest.TestCase):
     def test_colab_cells(self):
         import json
 
-        notebook = json.loads(Path("train_colab.ipynb").read_text())
+        notebook = json.loads(Path("notebooks/train_colab.ipynb").read_text())
         for cell in notebook["cells"]:
             if cell["cell_type"] == "code":
                 self.assertEqual(cell["outputs"], [])

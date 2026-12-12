@@ -3,8 +3,8 @@
 import argparse
 import json
 from pathlib import Path
-from train import load_pairs, read_rows
-from fidelity import check_public
+from federfine.training.train import load_pairs, read_rows
+from federfine.datasets.fidelity import check_public
 
 
 def require_private(api, repo, kind):

@@ -12,6 +12,32 @@ Store personal pairs in .local/personal.jsonl. Remove secrets and identifying
 details before training. Treat adapters trained on private text as private.
 Nothing reads application journals or uploads samples automatically.
 
+## Public pilot
+
+Run `just setup-training` and `just pilot`. The [pilot module](../../federfine/training/pilot.py)
+pins the public dataset revision and SHA-256 digest. It loads the base tokenizer
+at a fixed revision, checks for duplicate or reserved texts and encodes every
+pair before GPU allocation. It writes the train and validation files and
+manifest under `.local/pilot-4034/`. Repeating the command regenerates these files.
+
+The first 200 targets sorted by SHA-256 of their UTF-8 bytes go to validation.
+The other 3,834 examples train for one epoch with batch size four (959 updates),
+seed 42, AdamW at 0.0001 and rank-eight LoRA. The last batch has two rows.
+The validation set shares domains with training and may include similar
+scenarios. Keep a separate blind set for release decisions.
+
+After [CLI setup](#local-colab-cli), `just pilot-colab` repeats preflight and
+starts a billable L4. It does not need a microphone, speech model or Hub write
+token. The worker runs independently of the initial notebook connection.
+Keep the local command running to retrieve results and release the runtime.
+
+Inspect `metrics.txt`, `manifest.json`, `training.log`, `adapter/` and the
+three prediction files in the printed run folder. Compare validation WER
+and CER with copying, then inspect every changed identity and meaning failure.
+A lower error rate can hide lost negation or discarded emphasis. Compare
+`meaning-predictions.jsonl` separately from the validation scores. The 12
+public examples are a regression check. No command here publishes weights.
+
 ## Local pilot
 
 Install uv and Just. Run `just setup-training` for a CPU environment.
@@ -23,7 +49,7 @@ just train .local/approved.jsonl --output .local/run-01
 
 The first run downloads Qwen/Qwen3.5-0.8B-Base. For a CUDA machine with
 PyTorch already installed, install transformers==5.27.1 and peft==0.22.0
-in that environment and run `python train.py` with the same arguments.
+in that environment and run `python -m federfine.training.train` with the same arguments.
 Keep private inputs and adapters local. For a separate personal baseline,
 see the [local recording workflow](../../README.md#with-local-recordings).
 The [two-stage strategy](../internals/01_architecture.md#general-cleanup-first)
@@ -83,7 +109,7 @@ cleared for remote use. This replaces train.jsonl in that repository and
 prints the dataset commit ID. Only raw, terms and target are transferred.
 Only send reviewed synthetic pairs. Keep personal corrections local.
 
-Open the [Colab notebook](../../train_colab.ipynb) on a fresh GPU runtime.
+Open the [Colab notebook](../../notebooks/train_colab.ipynb) on a fresh GPU runtime.
 Set both private repository IDs and the full dataset commit ID. Configure
 HF_TOKEN in Colab Secrets. The notebook checks visibility, trains from a
 pinned source revision, runs the public benchmark and uploads the adapter

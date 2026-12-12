@@ -1,5 +1,43 @@
 # Architecture
 
+## Pipeline and source map
+
+```mermaid
+flowchart TD
+    subgraph Public["General cleanup"]
+        T["Clean reference"] --> S["Spoken variant"]
+        S --> A["Optional TTS and ASR"]
+        A --> R["Review transcript against reference"]
+        S --> R
+        R --> H["Versioned synthetic dataset"]
+        H --> P["Validate and split"]
+        P --> L["Fit LoRA on training rows"]
+        P --> V["Hold out validation rows"]
+        L --> E["Compare with copy baseline"]
+        V --> E
+        E --> G["General adapter"]
+    end
+    subgraph Local["Private device"]
+        X["Recordings"] --> Y["ASR transcript"]
+        Y --> Z["Reviewed personal pairs"]
+        Z -.-> F["Planned personal fine-tuning"]
+        G -.-> F
+        F -.-> D["Feder"]
+    end
+```
+
+| Directory | Responsibility |
+| --- | --- |
+| [datasets](../../federfine/datasets/) | Generate synthetic speech, curate pairs, check fidelity and manage Hub transfers |
+| [training](../../federfine/training/) | Prepare the public pilot, train cleanup adapters and adapt speech recognition separately |
+| [colab](../../federfine/colab/) | Package a job, provision a GPU, run the worker and retrieve artifacts |
+| [evaluation](../../federfine/evaluation/) | Score adapters and compare stock chat models |
+| [tests](../../tests/) | Check data boundaries, training, scoring and runtime cleanup offline |
+
+The public pilot starts at the versioned dataset. Dotted arrows show planned
+local personalization. The public dataset contains simulated transcription
+errors. It cannot establish how well a real microphone and recognizer work.
+
 ## General cleanup first
 
 [Feder](https://github.com/KyleDerZweite/feder) is the first intended consumer.
@@ -19,7 +57,7 @@ and roll back independently.
    transcripts, dictionaries and derived adapters stay local. Keep them out
    of public releases, synthetic datasets and remote training jobs.
 
-The [current trainer](../../train.py) initializes a fresh LoRA adapter on each
+The [current trainer](../../federfine/training/train.py) initializes a fresh LoRA adapter on each
 run. The first milestone is a general checkpoint that beats copying the raw
 transcript on unseen scenarios while preserving clean inputs. Loading that
 checkpoint for continued training is the next capability to add.

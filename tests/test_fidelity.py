@@ -1,8 +1,8 @@
 from pathlib import Path
 import unittest
 
-from fidelity import check_pair, check_public
-from train import load_pairs, read_rows
+from federfine.datasets.fidelity import check_pair, check_public
+from federfine.training.train import load_pairs, read_rows
 
 
 class FidelityTests(unittest.TestCase):
