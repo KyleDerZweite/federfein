@@ -67,6 +67,18 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_private(api, "user/data", "dataset")
 
+    def test_public_repo_allowed_when_explicit(self):
+        from registry import upload_pairs
+        from unittest.mock import Mock
+
+        api = Mock()
+        api.repo_info.return_value.private = False
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "train.jsonl"
+            write(file, [dict(raw="ah hi", target="Hi!")])
+            upload_pairs(api, "user/data", file, allow_public=True)
+            api.upload_file.assert_called_once()
+
     def test_upload_excludes_spoken_and_metadata(self):
         from registry import upload_pairs
         from unittest.mock import Mock

@@ -1,4 +1,4 @@
-"""Move one reviewed dataset or adapter through private Hub repositories."""
+"""Move one reviewed dataset or adapter through Hub repositories."""
 
 import argparse
 import json
@@ -11,13 +11,14 @@ def require_private(api, repo, kind):
         raise ValueError(f"Expected a private {kind} repository")
 
 
-def upload_pairs(api, repo, path):
+def upload_pairs(api, repo, path, allow_public=False):
     pairs = load_pairs([path])
     content = "".join(
         json.dumps({**json.loads(prompt), "target": target}, ensure_ascii=False) + "\n"
         for prompt, target in pairs
     )
-    require_private(api, repo, "dataset")
+    if not allow_public:
+        require_private(api, repo, "dataset")
     return api.upload_file(
         path_or_fileobj=content.encode(),
         path_in_repo="train.jsonl",
@@ -27,13 +28,14 @@ def upload_pairs(api, repo, path):
     )
 
 
-def upload_adapter(api, repo, folder):
+def upload_adapter(api, repo, folder, allow_public=False):
     if (
         not (folder / "adapter_model.safetensors").is_file()
         or not (folder / "adapter_config.json").is_file()
     ):
         raise ValueError("Incomplete adapter")
-    require_private(api, repo, "model")
+    if not allow_public:
+        require_private(api, repo, "model")
     return api.upload_folder(
         folder_path=folder,
         repo_id=repo,
@@ -54,5 +56,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo")
     parser.add_argument("file", type=Path)
+    parser.add_argument("--public", action="store_true")
     args = parser.parse_args()
-    print(upload_pairs(HfApi(token=True), args.repo, args.file).oid)
+    print(
+        upload_pairs(HfApi(token=True), args.repo, args.file, allow_public=args.public).oid
+    )
