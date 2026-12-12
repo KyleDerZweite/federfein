@@ -1,26 +1,57 @@
-<p align="center"><img src=".github/readme/icon.png" width="80" height="80" alt="Plot sprout" /></p>
+<p align="center"><img src=".github/readme/icon.png" width="80" height="80" alt="federfein feather" /></p>
 
-<h1 align="center">Plot</h1>
+<h1 align="center">federfein</h1>
 
-<p align="center">A GitHub template for turning a project brief into a tested first change.</p>
+<p align="center">Test local dictation cleanup in German, English and mixed technical speech.</p>
 
 <p align="center">
-  <a href="https://github.com/KyleDerZweite/plot/generate"><strong>Use this template</strong></a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="AGENTS.md">Agent handoff</a> ·
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
-<p align="center"><img src=".github/readme/hero.webp" width="100%" alt="Define one outcome, create a repository, then prove it with a test in the first PR." /></p>
+<p align="center"><img src=".github/readme/hero.webp" width="100%" alt="From ‘äh bitte den pull request nicht mergen’ to ‘Bitte den Pull Request nicht mergen.’" /></p>
+
+A missing “nicht” can reverse a decision. Before a cleanup model gets anywhere
+near the clipboard, it needs to show what it changes and what it leaves alone.
+
+This is an experimental evaluation tool. No trained federfein weights are available yet.
 
 ## Quick start
 
-1. Write down who will use the project and one result they can verify.
-2. Select **Use this template** and create a repository. Open a Project brief issue there.
-3. Give your agent the issue and the [handoff](AGENTS.md). Review the first PR against the outcome.
+From the checkout, run the copy-through baseline with Python 3.11 or newer.
 
-The template includes community policies, issue forms and a pull request template.
-Choose the language and build tools when you know what the first test requires.
+```sh
+python3 federfein.py
+```
+
+Expect 4/12 exact matches and 4/4 correct inputs preserved. Each MISS shows
+where the raw transcript differs from the [synthetic target](examples.jsonl).
+
+With Ollama running locally, compare the stock chat model.
+
+```sh
+ollama pull qwen3.5:0.8b
+python3 federfein.py --model qwen3.5:0.8b
+```
+
+For a chat GGUF already served by llama-server on port 8080, use
+`python3 federfein.py --llama`. Pass `--model` to override the server alias.
+
+## What to look for
+
+One local Ollama run matched 4/12 targets and preserved 0/4 clean inputs.
+It dropped “Don't delete” from a branch instruction and answered a dictated
+command. Inspect the text alongside the scores. A punctuation difference and
+a lost negation both count as one miss. These examples guide prompt development
+and cannot estimate performance on unseen dictation.
+
+## Development
+
+Run `make setup check-all` for the same offline evaluation and checks as CI.
+Setup downloads Ruff. See the [development guide](docs/operations/00_development.md)
+and [architecture](docs/internals/01_architecture.md).
 
 ## Community
 
@@ -30,5 +61,4 @@ Choose the language and build tools when you know what the first test requires.
 
 ## License
 
-[MIT](LICENSE) is the default. Review the license, copyright notice and
-private reporting channels before publishing a project based on Plot.
+[MIT](LICENSE) covers the code. External models and datasets retain their own licenses.

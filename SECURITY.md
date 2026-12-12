@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use [private vulnerability reporting](https://github.com/KyleDerZweite/plot/security/advisories/new).
+Use [private vulnerability reporting](https://github.com/KyleDerZweite/federfein/security/advisories/new).
 Keep sensitive details out of public issues and pull requests.
 
 Include the affected version or commit, prerequisites, a minimal reproduction
@@ -14,5 +14,7 @@ personal information. Coordinate public disclosure with the maintainers.
 Reports about the project’s own files, build process and distributed
 artifacts are welcome. Include the exact revision if you use a development
 build. No maintenance window has been defined for older versions.
-For a downstream project created from this template, check that project's
-security policy before sharing details.
+
+Only the current main branch is supported. Use synthetic text only. Local
+servers may retain prompts. Treat model output as untrusted text and never
+execute it. Report accidental transcript disclosure privately.

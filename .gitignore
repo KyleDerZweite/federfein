@@ -25,3 +25,10 @@ __pycache__/
 *.db
 *.sqlite
 *.duckdb
+.ruff_cache/
+.local/
+feedback*.jsonl
+data/
+checkpoints/
+*.gguf
+*.safetensors

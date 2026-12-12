@@ -1,0 +1,5 @@
+# federfein
+
+- [Glossary](internals/00_glossary.md)
+- [Architecture and training criteria](internals/01_architecture.md)
+- [Development](operations/00_development.md)
