@@ -64,3 +64,10 @@ Run `just push-reviewed OWNER/DATASET PATH_TO_TRAIN_JSONL` only for data
 cleared for remote use. This replaces train.jsonl in that repository and
 prints the dataset commit ID. Only raw, terms and target are transferred.
 Keep personal corrections out of this step unless explicitly approved.
+
+Open the [Colab notebook](../../train_colab.ipynb) on a fresh GPU runtime.
+Set both private repository IDs and the full dataset commit ID. Configure
+HF_TOKEN in Colab Secrets. The notebook checks visibility, trains from a
+pinned source revision, runs the public benchmark and uploads the adapter
+and tokenizer to the private model repository. It disconnects after success.
+On failure, disconnect manually. Record the adapter commit and GPU time.

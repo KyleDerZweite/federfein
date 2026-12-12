@@ -83,3 +83,14 @@ class RegistryTests(unittest.TestCase):
             content = api.upload_file.call_args.kwargs["path_or_fileobj"]
             self.assertNotIn(b"unused", content)
             self.assertNotIn(b"private", content)
+
+
+class NotebookTests(unittest.TestCase):
+    def test_colab_cells(self):
+        import json
+
+        notebook = json.loads(Path("train_colab.ipynb").read_text())
+        for cell in notebook["cells"]:
+            if cell["cell_type"] == "code":
+                self.assertEqual(cell["outputs"], [])
+                compile("".join(cell["source"]), "colab", "exec")
