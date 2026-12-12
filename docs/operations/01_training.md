@@ -14,6 +14,8 @@ Nothing reads application journals or uploads samples automatically.
 
 ## Public pilot
 
+See the [first L4 results](03_pilot_results.md) for scores and failure cases.
+
 Run `just setup-training` and `just pilot`. The [pilot module](../../federfine/training/pilot.py)
 pins the public dataset revision and SHA-256 digest. It loads the base tokenizer
 at a fixed revision, checks for duplicate or reserved texts and encodes every

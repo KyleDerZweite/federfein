@@ -49,3 +49,27 @@ class ColabTests(unittest.TestCase):
             name = cli.call_args_list[0].args[0][3]
             self.assertEqual(cli.call_args.args[0], ["colab", "stop", "-s", name])
             self.assertEqual(usage.call_count, 3)
+
+    def test_isolated_worker_imports(self):
+        import subprocess
+        import sys
+
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            source = folder / "sample.jsonl"
+            source.write_text('{"raw":"nearly done","target":"Nearly done."}\n')
+            archive = folder / "input.zip"
+            package(source, archive)
+            with ZipFile(archive) as data:
+                data.extractall(folder)
+            for module in (
+                "federfine.training.train",
+                "federfine.evaluation.benchmark",
+            ):
+                subprocess.run(
+                    [sys.executable, "-S", "-m", module, "--help"],
+                    cwd=folder,
+                    env={},
+                    check=True,
+                    capture_output=True,
+                )

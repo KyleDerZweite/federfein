@@ -37,7 +37,7 @@ just pilot
 This checks the dataset and tokenizer locally. To spend compute units on an
 L4, [set up the Colab CLI](docs/operations/01_training.md#local-colab-cli)
 and run `just pilot-colab`. See the [run guide](docs/operations/01_training.md#public-pilot)
-for outputs and how to interpret the scores.
+for outputs and the [first L4 results](docs/operations/03_pilot_results.md) for measured scores and limitations.
 
 ```mermaid
 flowchart LR
