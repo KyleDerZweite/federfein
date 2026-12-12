@@ -7,6 +7,8 @@
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a> ·
   <a href="https://github.com/KyleDerZweite/feder"><strong>Feder</strong></a> ·
+  <a href="https://huggingface.co/datasets/KyleDerErste/federfine-data"><strong>HF Dataset</strong></a> ·
+  <a href="https://huggingface.co/KyleDerErste/federfine-0.8b-lora"><strong>HF Model</strong></a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="SECURITY.md">Security</a>
@@ -35,7 +37,7 @@ just review
 ```
 
 Read each candidate in `.local/review.jsonl`. Copy only unambiguous pairs to
-`.local/approved.jsonl`. Start with [six synthetic seeds](seeds.jsonl) or use
+`.local/approved.jsonl`. Start with the [synthetic seeds](seeds.jsonl) or use
 your own reviewed synthetic pairs.
 
 ```sh
