@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use [private vulnerability reporting](https://github.com/KyleDerZweite/federfein/security/advisories/new).
+Use [private vulnerability reporting](https://github.com/KyleDerZweite/federfine/security/advisories/new).
 Keep sensitive details out of public issues and pull requests.
 
 Include the affected version or commit, prerequisites, a minimal reproduction

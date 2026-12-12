@@ -1,8 +1,8 @@
-<p align="center"><img src=".github/readme/icon.png" width="80" height="80" alt="federfein feather" /></p>
+<p align="center"><img src=".github/readme/icon.png" width="80" height="80" alt="federfine feather" /></p>
 
-<h1 align="center">federfein</h1>
+<h1 align="center">federfine</h1>
 
-<p align="center">A training pipeline for text cleanup models using synthetic dictation and personal corrections.</p>
+<p align="center">Fine-tune speech recognition and text cleanup together with your own recordings and synthetic speech.</p>
 
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a> ·
@@ -11,17 +11,31 @@
   <a href="SECURITY.md">Security</a>
 </p>
 
-<p align="center"><img src=".github/readme/hero.webp" width="100%" alt="From ‘äh bitte den pull request nicht mergen’ to ‘Bitte den Pull Request nicht mergen.’" /></p>
+<p align="center"><img src=".github/readme/hero.webp" width="100%" alt="A turquoise waveform passes through a feather and becomes lines of text." /></p>
 
-Start with what the speaker meant to write. Add hesitations and false starts
-to a spoken variant, synthesize it with Piper and transcribe it with the same
-Whisper weights you use for dictation. The transcript becomes the input.
-The original clean sentence stays the target.
-
-You can also train directly on your own reviewed transcript and correction
-pairs. Data and adapters stay local by default. No trained weights are published.
+Train Whisper on what you actually said, including hesitations. Then run the
+adapter on fresh recordings and train a second model to turn its transcripts
+into the text you meant to write.
 
 ## Quick start
+
+### With local recordings
+
+[Prepare a recording manifest](docs/operations/02_speech.md) from any dictation
+app. Keep audio and reviewed labels in .local/. The following commands create
+separate adapters and leave your installed recognizer untouched.
+
+```sh
+just setup-training
+just speech .local/clips.jsonl .local/asr
+just speech .local/clips.jsonl .local/candidates.jsonl --split cleanup --adapter .local/asr
+```
+
+Review the candidates. Save the pairs you approve in .local/approved.jsonl
+and run `just train .local/approved.jsonl`. Existing text pairs work too.
+No personal data is uploaded by these commands.
+
+### With synthetic speech
 
 Install Just, uv, FFmpeg and whisper-cli. Follow the
 [speech setup](docs/operations/00_development.md#synthetic-speech-pilot)
@@ -62,7 +76,7 @@ For the browser workflow, see the [Colab notebook](train_colab.ipynb) and
 From the checkout, run the copy-through baseline with Python 3.11 or newer.
 
 ```sh
-python3 federfein.py
+python3 federfine.py
 ```
 
 Expect 4/12 exact matches and 4/4 correct inputs preserved. Each MISS shows
@@ -72,11 +86,11 @@ With Ollama running locally, compare the stock chat model.
 
 ```sh
 ollama pull qwen3.5:0.8b
-python3 federfein.py --model qwen3.5:0.8b
+python3 federfine.py --model qwen3.5:0.8b
 ```
 
 For a chat GGUF already served by llama-server on port 8080, use
-`python3 federfein.py --llama`. Pass `--model` to override the server alias.
+`python3 federfine.py --llama`. Pass `--model` to override the server alias.
 
 ## What to look for
 

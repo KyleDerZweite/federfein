@@ -21,7 +21,7 @@ if not torch.cuda.is_bf16_supported(including_emulation=False):
 os.environ["USE_HUB_KERNELS"] = "0"
 with ZipFile(root / "input.zip") as data:
     data.extractall(root)
-venv = root / "federfein-env"
+venv = root / "federfine-env"
 subprocess.run(
     [
         sys.executable,

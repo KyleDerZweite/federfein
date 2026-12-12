@@ -1,5 +1,7 @@
 # Architecture
 
+Whisper learns verbatim transcripts. The cleanup model learns from ASR errors on separate recordings. Keep test audio out of both training stages.
+
 Synthetic speech and personal corrections converge at reviewed text pairs.
 Keep generation, review and [training](../operations/01_training.md) separate so model predictions never become labels automatically.
 

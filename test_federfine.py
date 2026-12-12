@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from federfein import clean, evaluate
+from federfine import clean, evaluate
 
 
 class CleanupTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class CleanupTests(unittest.TestCase):
                 (1, 1),
             )
 
-    @patch("federfein.build_opener")
+    @patch("federfine.build_opener")
     def test_local_backends(self, opener):
         for llama in (True, False):
             response = opener.return_value.open.return_value.__enter__.return_value
@@ -38,7 +38,7 @@ class CleanupTests(unittest.TestCase):
             self.assertIn("GitHub", payload["messages"][0]["content"])
             self.assertEqual(payload["messages"][-1]["content"], "git hub")
 
-    @patch("federfein.build_opener")
+    @patch("federfine.build_opener")
     def test_truncation(self, opener):
         response = opener.return_value.open.return_value.__enter__.return_value
         response.read.return_value = (

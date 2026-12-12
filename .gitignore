@@ -37,3 +37,9 @@ checkpoints/
 !seeds.jsonl
 *.wav
 *.onnx
+*.flac
+*.m4a
+*.ogg
+*.mp3
+*.opus
+*.webm

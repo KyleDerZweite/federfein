@@ -25,7 +25,7 @@ def package(source, archive):
 
 
 def run(source, smoke=False):
-    name = "federfein-" + uuid4().hex[:10]
+    name = "federfine-" + uuid4().hex[:10]
     folder = Path(".local") / name
     folder.mkdir(parents=True)
     archive = folder / "input.zip"

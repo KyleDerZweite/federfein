@@ -83,7 +83,7 @@ or `just train-colab .local/approved.jsonl` for a longer run. Both send the
 selected raw text, dictionary and correction directly to Google together
 with the training code and public benchmark. Only use cloud-approved data.
 The CLI route needs no private Hub credentials. It downloads the public base
-on the VM and returns the adapter and metrics to .local/federfein-*/.
+on the VM and returns the adapter and metrics to .local/federfine-*/.
 
 The smoke command limits remote execution to ten minutes, the longer command
 to four hours. Provisioning and transfers are separate. The runner requests

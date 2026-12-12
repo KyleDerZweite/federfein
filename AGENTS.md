@@ -1,6 +1,7 @@
-# federfein
+# federfine
 
-Build text cleanup models from synthetic dictation and reviewed personal pairs.
+Fine-tune speech recognition and cleanup together. Keep audio splits disjoint.
+Read the [speech guide](docs/operations/02_speech.md) before changing ASR.
 Read the [training guide](docs/operations/01_training.md) before changing data or loss.
 
 Keep dictation faithful. A fluent rewrite that changes intent is a failure.

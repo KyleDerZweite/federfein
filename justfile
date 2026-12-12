@@ -2,7 +2,7 @@ setup:
     python3 -m venv .venv
     .venv/bin/python -m pip install ruff==0.14.9
 dev:
-    python3 federfein.py
+    python3 federfine.py
 test:
     python3 -m unittest
 lint:
@@ -27,7 +27,7 @@ generate:
 
 [positional-arguments]
 review *args:
-    python3 federfein.py --examples .local/review.jsonl "$@"
+    python3 federfine.py --examples .local/review.jsonl "$@"
 
 setup-training:
     uv venv --allow-existing --python 3.12 .local/train
@@ -74,3 +74,7 @@ train-colab source:
 [positional-arguments]
 train-colab-smoke source=".local/synthetic-pilot.jsonl":
     python3 colab_job.py --smoke "$1"
+
+[positional-arguments]
+speech +args:
+    .local/train/bin/python speech.py "$@"
