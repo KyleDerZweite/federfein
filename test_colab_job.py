@@ -1,0 +1,40 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from colab_job import package, run
+
+
+class ColabTests(unittest.TestCase):
+    def test_only_training_fields_leave_checkout(self):
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.jsonl"
+            source.write_text('{"raw":"oh hi","target":"Hi!","other":"omitted"}\n')
+            archive = Path(tmp) / "input.zip"
+            package(source, archive)
+            with ZipFile(archive) as data:
+                self.assertEqual(
+                    set(data.namelist()),
+                    {"train.py", "examples.jsonl", "benchmark.py", "pairs.jsonl"},
+                )
+                self.assertEqual(
+                    json.loads(data.read("pairs.jsonl")),
+                    {"raw": "oh hi", "target": "Hi!", "terms": []},
+                )
+
+    @patch("builtins.print")
+    @patch("colab_job.subprocess.check_output", return_value="usage")
+    @patch("colab_job.subprocess.run")
+    def test_stop_own_session_on_error(self, cli, usage, _):
+        from contextlib import chdir
+
+        with TemporaryDirectory() as tmp, chdir(tmp), patch("colab_job.package"):
+            cli.side_effect = [None, None, TimeoutError(), None]
+            with self.assertRaises(TimeoutError):
+                run(Path("pairs.jsonl"), smoke=True)
+            name = cli.call_args_list[0].args[0][3]
+            self.assertEqual(cli.call_args.args[0], ["colab", "stop", "-s", name])
+            self.assertEqual(usage.call_count, 3)

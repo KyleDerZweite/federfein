@@ -71,3 +71,23 @@ HF_TOKEN in Colab Secrets. The notebook checks visibility, trains from a
 pinned source revision, runs the public benchmark and uploads the adapter
 and tokenizer to the private model repository. It disconnects after success.
 On failure, disconnect manually. Record the adapter commit and GPU time.
+
+## Local Colab CLI
+
+Install with `uv tool install google-colab-cli` and authenticate using
+`just colab-usage`. Check active VMs with `just colab-status`. These two
+commands allocate no runtime. An L4 job consumes account compute units.
+
+Run `just train-colab-smoke .local/approved.jsonl` for a small reviewed file
+or `just train-colab .local/approved.jsonl` for a longer run. Both send the
+selected raw text, dictionary and correction directly to Google together
+with the training code and public benchmark. Only use cloud-approved data.
+The CLI route needs no private Hub credentials. It downloads the public base
+on the VM and returns the adapter and metrics to .local/federfein-*/.
+
+The smoke command limits remote execution to ten minutes, the longer command
+to four hours. Provisioning and transfers are separate. The runner requests
+shutdown even on training errors. After a network failure or forced exit,
+check sessions and run `just colab-stop NAME` for the printed session if needed.
+The before, running and after snapshots show account-wide usage. Metering may
+lag and other sessions can affect the balance.

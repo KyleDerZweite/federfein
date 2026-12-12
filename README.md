@@ -53,7 +53,8 @@ pairs in the terminal. Train and validation scenarios stay separate.
 Compare a trained adapter against unchanged transcripts with
 `just benchmark --adapter .local/adapter`.
 
-For GPU training, see the [Colab notebook](train_colab.ipynb) and
+For GPU training from your terminal, use the [Colab CLI workflow](docs/operations/01_training.md#local-colab-cli).
+For the browser workflow, see the [Colab notebook](train_colab.ipynb) and
 [private registry setup](docs/operations/01_training.md#private-registry).
 
 ## Evaluate a stock chat model

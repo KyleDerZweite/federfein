@@ -56,3 +56,21 @@ benchmark *args:
 [positional-arguments]
 push-reviewed repo file:
     .local/train/bin/python registry.py "$@"
+
+colab-usage:
+    colab usage
+
+colab-status:
+    colab sessions
+
+[positional-arguments]
+colab-stop name:
+    colab stop -s "$1"
+
+[positional-arguments]
+train-colab source:
+    python3 colab_job.py "$1"
+
+[positional-arguments]
+train-colab-smoke source=".local/synthetic-pilot.jsonl":
+    python3 colab_job.py --smoke "$1"
