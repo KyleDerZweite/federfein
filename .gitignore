@@ -43,3 +43,4 @@ checkpoints/
 *.mp3
 *.opus
 *.webm
+!/meaning.jsonl

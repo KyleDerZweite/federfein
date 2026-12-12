@@ -38,7 +38,9 @@ just review
 
 Read each candidate in `.local/review.jsonl`. Copy only unambiguous pairs to
 `.local/approved.jsonl`. Start with the [synthetic seeds](seeds.jsonl) or use
-your own reviewed synthetic pairs.
+your own reviewed synthetic pairs. Keep ambiguous words such as “like” and
+resolve only explicit self-corrections. Reserve the [24 meaning checks](meaning.jsonl)
+for evaluation with `just benchmark meaning.jsonl`.
 
 ```sh
 just setup-training

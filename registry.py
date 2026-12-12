@@ -3,7 +3,8 @@
 import argparse
 import json
 from pathlib import Path
-from train import load_pairs
+from train import load_pairs, read_rows
+from fidelity import check_public
 
 
 def require_private(api, repo, kind):
@@ -13,6 +14,8 @@ def require_private(api, repo, kind):
 
 def upload_pairs(api, repo, path, allow_public=False):
     pairs = load_pairs([path])
+    if allow_public:
+        check_public(read_rows(path))
     content = "".join(
         json.dumps({**json.loads(prompt), "target": target}, ensure_ascii=False) + "\n"
         for prompt, target in pairs
@@ -59,5 +62,7 @@ if __name__ == "__main__":
     parser.add_argument("--public", action="store_true")
     args = parser.parse_args()
     print(
-        upload_pairs(HfApi(token=True), args.repo, args.file, allow_public=args.public).oid
+        upload_pairs(
+            HfApi(token=True), args.repo, args.file, allow_public=args.public
+        ).oid
     )

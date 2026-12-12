@@ -76,7 +76,7 @@ def corpus():
                         target,
                         ("Um, " if en else "Ähm, ") + target,
                         first + " " + target,
-                        ("Well, uh, " if en else "Also, äh, ") + target,
+                        ("Uh, " if en else "Äh, ") + target,
                     ]
                 )
                 if value in DAYS + WEEK and rng.random() < 0.25:

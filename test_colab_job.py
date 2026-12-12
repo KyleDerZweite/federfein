@@ -18,7 +18,13 @@ class ColabTests(unittest.TestCase):
             with ZipFile(archive) as data:
                 self.assertEqual(
                     set(data.namelist()),
-                    {"train.py", "examples.jsonl", "benchmark.py", "pairs.jsonl"},
+                    {
+                        "train.py",
+                        "examples.jsonl",
+                        "meaning.jsonl",
+                        "benchmark.py",
+                        "pairs.jsonl",
+                    },
                 )
                 self.assertEqual(
                     json.loads(data.read("pairs.jsonl")),

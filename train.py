@@ -28,7 +28,8 @@ def serialize(row):
 def load_pairs(paths):
     reserved = {
         text
-        for row in read_rows(Path(__file__).with_name("examples.jsonl"))
+        for filename in ("examples.jsonl", "meaning.jsonl")
+        for row in read_rows(Path(__file__).with_name(filename))
         for text in (row["raw"], row["target"])
     }
     pairs = {}

@@ -45,7 +45,22 @@ training. The pilot refuses sequences over 2,048 tokens.
 The output directory holds a PEFT adapter and tokenizer. Keep the matching
 base model available. This pilot has no checkpoint selection or GGUF export.
 
+## Review meaning before publication
+
+Preserve comparisons, uncertainty, emphasis and negation. In “ask like the
+teacher”, removing “like” changes who gets asked. In “morgen, nee, übermorgen”,
+the speaker explicitly replaces the day. Keep “übermorgen”. Drop the pair if
+the intended correction depends on intonation.
+
+Public uploads check for duplicate texts, changes to selected protected words,
+repeated clauses and some reversed day corrections. Review the remaining edits
+manually. Keep personal corrections separate for private fine-tuning.
+
 ## Evaluate
+
+Run `just benchmark meaning.jsonl` for the copy baseline on 24 boundary cases.
+Add `--adapter .local/run-01` to compare a trained adapter. These cases informed
+the review rules and are unsuitable for estimating general performance.
 
 Run `just benchmark --adapter .local/run-01` for the public examples. To use
 a reviewed holdout, add its validation.jsonl path. The evaluator reports the

@@ -19,7 +19,7 @@ def package(source, archive):
         for prompt, target in pairs
     )
     with ZipFile(archive, "x") as bundle:
-        for name in ("train.py", "benchmark.py", "examples.jsonl"):
+        for name in ("train.py", "benchmark.py", "examples.jsonl", "meaning.jsonl"):
             bundle.write(name)
         bundle.writestr("pairs.jsonl", content)
 
