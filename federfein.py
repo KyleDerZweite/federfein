@@ -77,7 +77,8 @@ def evaluate(rows, model=None, llama=False):
             result,
             f"({time.monotonic() - start:.2f}s)",
         )
-    print(f"Exact {hits}/{len(rows)} | Preserved {kept}/{unchanged}")
+    preservation = f"{kept}/{unchanged}" if unchanged else "n/a"
+    print(f"Exact {hits}/{len(rows)} | Preserved {preservation}")
     return hits, kept
 
 
@@ -87,8 +88,11 @@ if __name__ == "__main__":
     parser.add_argument(
         "--llama", action="store_true", help="Use llama-server on port 8080"
     )
+    parser.add_argument(
+        "--examples", type=Path, default=Path(__file__).with_name("examples.jsonl")
+    )
     args = parser.parse_args()
-    examples = Path(__file__).with_name("examples.jsonl").read_text(encoding="utf-8")
+    examples = args.examples.read_text(encoding="utf-8")
     evaluate(
         [json.loads(line) for line in examples.splitlines()],
         args.model or ("local" if args.llama else None),

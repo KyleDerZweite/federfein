@@ -1,5 +1,8 @@
 # federfein
 
+Build text cleanup models from synthetic dictation and reviewed personal pairs.
+Read the [training guide](docs/operations/01_training.md) before changing data or loss.
+
 Keep dictation faithful. A fluent rewrite that changes intent is a failure.
 Read the [glossary](docs/internals/00_glossary.md) and
 [boundaries](docs/internals/01_architecture.md) before changing prompts or scoring.
@@ -13,7 +16,7 @@ Read the [glossary](docs/internals/00_glossary.md) and
 
 ## Done
 
-Run make setup once per checkout, make check while editing and make check-all
+Run just setup once per checkout, just check while editing and just check-all
 before pushing. Test both adapters when changing requests. For prompt changes,
 report actual outputs and regressions with a local model. Update the
 [development guide](docs/operations/00_development.md) when commands change.

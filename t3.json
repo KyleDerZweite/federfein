@@ -1,1 +1,1 @@
-{"scripts":[{"name":"Setup Worktree","command":"make setup","runOnWorktreeCreate":true},{"name":"Dev","command":"make dev","stopOnSettle":true}]}
+{"scripts":[{"name":"Setup Worktree","command":"just setup","runOnWorktreeCreate":true},{"name":"Dev","command":"just dev","stopOnSettle":true}]}

@@ -1,5 +1,8 @@
 # Architecture
 
+Synthetic speech and personal corrections converge at reviewed text pairs.
+Keep generation, review and [training](../operations/01_training.md) separate so model predictions never become labels automatically.
+
 The evaluator starts after speech recognition and ends before paste. It sends
 one synthetic example per request to a local chat server. The reference stays
 outside the prompt. A trusted dictionary supplies spelling hints. Feder's

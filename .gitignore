@@ -32,3 +32,8 @@ data/
 checkpoints/
 *.gguf
 *.safetensors
+*.jsonl
+!examples.jsonl
+!seeds.jsonl
+*.wav
+*.onnx
