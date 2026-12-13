@@ -101,7 +101,10 @@ class NotebookTests(unittest.TestCase):
     def test_colab_cells(self):
         import json
 
-        notebook = json.loads(Path("notebooks/train_colab.ipynb").read_text())
+        for path in Path("notebooks").glob("*.ipynb"):
+            self.check_cells(json.loads(path.read_text()))
+
+    def check_cells(self, notebook):
         for cell in notebook["cells"]:
             if cell["cell_type"] == "code":
                 self.assertEqual(cell["outputs"], [])

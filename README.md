@@ -52,6 +52,8 @@ flowchart LR
     E --> G["Review predictions locally"]
 ```
 
+[Open the v4 training notebook in Colab](https://colab.research.google.com/github/KyleDerZweite/federfine/blob/main/notebooks/train_v4.ipynb) to train on an L4 or A100 and save directly to Google Drive.
+
 For a standalone checkpoint, use the [v4 full training recipe](docs/operations/01_training.md#full-text-fine-tuning-v4).
 `just pilot-v4-colab` requests a billable L4. Use `just pilot-v4-colab A100`
 to request an A100 instead. Both train on the balanced v3 split.
