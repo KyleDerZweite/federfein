@@ -15,11 +15,11 @@ def main():
         ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], text=True
     ).strip()
     print(gpu, flush=True)
-    if "L4" not in gpu.split() and "A100" not in gpu:
-        raise RuntimeError("Expected an L4 or A100")
-
-    if not torch.cuda.is_bf16_supported(including_emulation=False):
-        raise RuntimeError("The pilot requires native BF16")
+    if not any(tag in gpu.split() for tag in ("T4", "L4", "G4")) and "A100" not in gpu:
+        raise RuntimeError("Expected a T4, L4, G4 or A100")
+    has_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+    micro_batch = "4" if has_bf16 else "1"
+    print(f"Precision: {'BF16' if has_bf16 else 'FP16 + GradScaler'}, micro-batch={micro_batch}", flush=True)
     os.environ["USE_HUB_KERNELS"] = "0"
     with ZipFile(root / "input.zip") as data:
         data.extractall(root)
@@ -61,7 +61,7 @@ def main():
             "pairs.jsonl",
             "--output",
             output,
-            *(["--full", "--micro-batch-size", "4"] if full else []),
+            *(["--full", "--micro-batch-size", micro_batch] if full else []),
             "--batch-size",
             "16" if full else "4" if (root / "manifest.json").exists() else "1",
         ],

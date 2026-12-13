@@ -80,8 +80,8 @@ def retrieve_weights(cli, name, folder):
 
 
 def run(source, smoke=False, pilot=False, full=False, gpu="L4"):
-    if gpu not in ("L4", "A100"):
-        raise ValueError("Choose L4 or A100")
+    if gpu not in ("T4", "L4", "A100"):
+        raise ValueError("Choose T4, L4 or A100")
     if full and (not pilot or smoke):
         raise ValueError("Full training requires a pilot split")
     name = "federfine-" + uuid4().hex[:10]
