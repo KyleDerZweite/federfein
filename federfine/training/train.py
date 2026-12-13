@@ -18,6 +18,14 @@ def base_dtype(torch):
     return torch.float32
 
 
+def full_amp_dtype(torch):
+    if not torch.cuda.is_available():
+        return None
+    if torch.cuda.is_bf16_supported(including_emulation=False):
+        return torch.bfloat16
+    return torch.float16
+
+
 def serialize(row):
     return (
         json.dumps(
@@ -124,11 +132,19 @@ def main():
         revision=revision,
     )
     print(f"Training on {device} with base weights in {model.dtype}", flush=True)
+    amp_dtype = full_amp_dtype(torch) if args.full else None
+    use_fp16 = amp_dtype == torch.float16
     if args.full:
-        if base_dtype(torch) != torch.bfloat16:
-            parser.error("Full training requires native BF16")
+        if amp_dtype is None:
+            parser.error("Full training requires a CUDA GPU")
+        if use_fp16:
+            model.gradient_checkpointing_enable()
+            model.config.use_cache = False
         model.requires_grad_(True).to(device)
-        print("Trainable parameters:", sum(p.numel() for p in model.parameters()))
+        print(
+            f"Full training autocast: {amp_dtype}, trainable parameters:",
+            sum(p.numel() for p in model.parameters()),
+        )
     else:
         model = get_peft_model(
             model,
@@ -146,6 +162,7 @@ def main():
         lr=8e-6 if args.full else 1e-4,
         fused=True if args.full else None,
     )
+    scaler = torch.amp.GradScaler("cuda", enabled=use_fp16)
     order = torch.randperm(len(data)).tolist()
     for start in range(0, len(order), args.batch_size):
         batch = [data[i] for i in order[start : start + args.batch_size]]
@@ -153,7 +170,9 @@ def main():
         step_loss = 0.0
         for part, weight in chunks(batch, args.micro_batch_size or args.batch_size):
             ids, labels, mask = pad_batch(part, tokenizer.eos_token_id)
-            with torch.autocast(device, dtype=torch.bfloat16, enabled=args.full):
+            with torch.autocast(
+                device, dtype=amp_dtype or torch.bfloat16, enabled=args.full
+            ):
                 loss = model(
                     input_ids=torch.tensor(ids, device=device),
                     attention_mask=torch.tensor(mask, device=device),
@@ -162,13 +181,22 @@ def main():
                 ).loss
             if not torch.isfinite(loss):
                 raise ValueError("Non-finite training loss")
-            (loss * weight).backward()
+            if use_fp16:
+                scaler.scale(loss * weight).backward()
+            else:
+                (loss * weight).backward()
             step_loss += loss.detach().item() * weight
         if args.full:
+            if use_fp16:
+                scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(
-                model.parameters(), 1.0, error_if_nonfinite=True
+                model.parameters(), 1.0, error_if_nonfinite=not use_fp16
             )
-        optimizer.step()
+        if use_fp16:
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            optimizer.step()
         if start % (25 * args.batch_size) == 0 or start + len(batch) == len(data):
             print(
                 f"Examples {start + len(batch)}/{len(data)} loss {step_loss:.4f}",

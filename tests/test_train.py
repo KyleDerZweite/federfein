@@ -44,6 +44,18 @@ class PrecisionTests(unittest.TestCase):
         torch.cuda.is_available.return_value = False
         self.assertIs(base_dtype(torch), torch.float32)
 
+    def test_full_amp_dtype(self):
+        from federfine.training.train import full_amp_dtype
+
+        torch = Mock()
+        torch.cuda.is_available.return_value = True
+        torch.cuda.is_bf16_supported.return_value = False
+        self.assertIs(full_amp_dtype(torch), torch.float16)
+        torch.cuda.is_bf16_supported.return_value = True
+        self.assertIs(full_amp_dtype(torch), torch.bfloat16)
+        torch.cuda.is_available.return_value = False
+        self.assertIsNone(full_amp_dtype(torch))
+
 
 class MicrobatchTests(unittest.TestCase):
     def test_loss_weights_count_only_supervised_tokens(self):
