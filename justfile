@@ -84,3 +84,9 @@ pilot:
 
 pilot-colab:
     .local/train/bin/python -m federfine.training.pilot --launch
+
+pilot-v2:
+    .local/train/bin/python -m federfine.training.pilot --conservative
+
+pilot-v2-colab:
+    .local/train/bin/python -m federfine.training.pilot --conservative --launch

@@ -1,0 +1,60 @@
+Der Import sollte eigentlich schon seit gestern funktionieren, oder?
+Das müssen wir wirklich, wirklich gründlich dokumentieren.
+Im Ordner Games liegt noch eine Datei namens Games.
+Kannst du die beiden Varianten bitte so lassen, wie sie sind?
+Ich würde das Modell erst nach dem Vergleich weitertrainieren.
+Dafür sollten wir noch eine eigene Einstellung haben.
+Ich meine mit „mal“ wirklich das Wort „mal“.
+Die Gruppe heißt Talk Talk und der Titel heißt Talk Talk.
+Wir müssen das nicht heute machen, aber wir sollten es heute besprechen.
+Das ist sehr, sehr ungewöhnlich, findest du nicht?
+Ich möchte den Index einfach neu aufbauen, ohne die Filter zu verlieren.
+Die Tests sollten auch ohne Netzwerk laufen, oder?
+I really really hope the backup is still there.
+Please keep both copies of the word copy.
+That looks like the earlier design, doesn't it?
+I just want the font to look like the one on the poster.
+We could have a second tab here, couldn't we?
+That was a very, very long way to say maybe.
+Keep the last paragraph exactly as it is, including the last sentence.
+It's so good to be back, it really is.
+The band is called Everything Everything.
+We should probably leave the old flag in place, shouldn't we?
+Could you make the preview a little smaller, just a little?
+I think that that change is worth keeping.
+Wir schreiben das Protokoll in Obsidian.|Zotero|Obsidian|Joplin
+Das Dashboard für Grafana können wir später exportieren.|Grafana|Airflow|Prometheus
+Bitte lass den Branch in GitLab noch offen.|Codeberg|Forgejo|GitLab
+Vergleiche die Laufzeiten mit DuckDB und schick mir die Tabelle.|DuckDB|PostGIS|Redash
+Ist die Vorschau in WebKit schon aktualisiert?|Chromium|WebKit|Gecko
+Für die nächste Demo brauchen wir OpenTelemetry.|OpenSearch|OpenStreetMap|OpenTelemetry
+Can you open the draft in LibreOffice?|LibreOffice|Inkscape|Scribus
+Keep the second screenshot of Nextcloud in the guide.|Syncthing|Nextcloud|ownCloud
+Our test fixture uses SQLite for local storage.|MariaDB|Redis|SQLite
+The old build still runs on FreeBSD.|FreeBSD|NetBSD|OpenBSD
+Please check the spelling of TypeScript in the heading.|JavaScript|TypeScript|CoffeeScript
+We use ClickHouse for the larger reports.|BigQuery|Snowflake|ClickHouse
+Ich schicke die Einladung [heute nee ]morgen nach dem Frühstück.
+Die Lesung findet am [Freitag nee ]Samstag im Innenhof statt.
+Wir brauchen [vier nein ich meine ]sechs Stühle am Fenster.
+Bitte hol die Kisten [am Montag nee warte ich meine ]heute Abend ab.
+Der Ausdruck liegt im [ersten nee ]zweiten Stock neben dem Aufzug.
+Ich nehme den [blauen nee ich meine ]grünen Ordner mit.
+Wir fahren [morgen früh nee warte ]übermorgen früh nach Hause.
+Kannst du das Paket an die [alte nee ich meine ]neue Adresse schicken?
+Der Zug geht um [sieben nee ]acht Uhr vom Hauptbahnhof.
+Ich kümmere mich [heute Abend nee ]morgen Mittag um die Bestellung.
+Der Kurs beginnt im [Mai nein ich meine ]Juni und dauert drei Wochen.
+Die Abrechnung geht an [den Vertrieb nee warte ich meine ]die Buchhaltung.
+Please book [two no I mean ]three nights near the station.
+Let's meet on [Monday no sorry ]Tuesday by the library.
+I need the [red wait no ]blue cable for the speakers.
+The first rehearsal starts at [six no I mean ]seven tomorrow.
+Could you send the draft to [the editor no sorry ]the designer?
+We should use the [second no I mean ]third photo for the cover.
+I'll bring the samples [tonight wait no ]tomorrow morning.
+Move the piano to the [left no I mean ]right side of the stage.
+The train leaves from platform [five no sorry ]nine.
+Can you put [four wait no ]six copies on the front desk?
+The new office is on the [fourth no I mean ]fifth floor.
+Let's keep the [shorter no sorry ]longer introduction for now.

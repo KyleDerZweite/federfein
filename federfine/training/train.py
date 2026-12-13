@@ -77,13 +77,28 @@ def pad_batch(batch, eos):
     return ids, labels, mask
 
 
+def chunks(batch, limit):
+    """Scale each microbatch by its share of supervised tokens, including EOS."""
+    total = sum(label != -100 for _, labels in batch for label in labels)
+    for start in range(0, len(batch), limit):
+        part = batch[start : start + limit]
+        count = sum(label != -100 for _, labels in part for label in labels)
+        yield part, count / total
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", type=Path, nargs="+")
     parser.add_argument("--base", default=BASE)
     parser.add_argument("--output", type=Path, default=Path(".local/adapter"))
     parser.add_argument("--batch-size", type=int, default=1)
+    parser.add_argument("--micro-batch-size", type=int)
     args = parser.parse_args()
+    if (
+        args.micro_batch_size is not None
+        and not 1 <= args.micro_batch_size <= args.batch_size
+    ):
+        parser.error("Microbatch size must be between one and batch size")
     if args.batch_size < 1:
         parser.error("Expected positive batch size")
     pairs = load_pairs(args.files)
@@ -121,21 +136,24 @@ def main():
     order = torch.randperm(len(data)).tolist()
     for start in range(0, len(order), args.batch_size):
         batch = [data[i] for i in order[start : start + args.batch_size]]
-        ids, labels, mask = pad_batch(batch, tokenizer.eos_token_id)
         optimizer.zero_grad()
-        loss = model(
-            input_ids=torch.tensor(ids, device=device),
-            attention_mask=torch.tensor(mask, device=device),
-            labels=torch.tensor(labels, device=device),
-            use_cache=False,
-        ).loss
-        if not torch.isfinite(loss):
-            raise ValueError("Non-finite training loss")
-        loss.backward()
+        step_loss = 0.0
+        for part, weight in chunks(batch, args.micro_batch_size or args.batch_size):
+            ids, labels, mask = pad_batch(part, tokenizer.eos_token_id)
+            loss = model(
+                input_ids=torch.tensor(ids, device=device),
+                attention_mask=torch.tensor(mask, device=device),
+                labels=torch.tensor(labels, device=device),
+                use_cache=False,
+            ).loss
+            if not torch.isfinite(loss):
+                raise ValueError("Non-finite training loss")
+            (loss * weight).backward()
+            step_loss += loss.detach().item() * weight
         optimizer.step()
         if start % (25 * args.batch_size) == 0 or start + len(batch) == len(data):
             print(
-                f"Examples {start + len(batch)}/{len(data)} loss {loss.item():.4f}",
+                f"Examples {start + len(batch)}/{len(data)} loss {step_loss:.4f}",
                 flush=True,
             )
     model.save_pretrained(args.output)

@@ -57,3 +57,40 @@ class PilotTests(TestCase):
                     folder,
                     time.monotonic() + 2,
                 )
+
+
+class ConservativeTests(TestCase):
+    def test_examples_are_distinct_and_keep_dictionary_terms(self):
+        from federfine.training.conservative import additions
+        from federfine.datasets.fidelity import check_public, words
+
+        rows = list(additions())
+        check_public(rows)
+        self.assertEqual(len(rows), 60)
+        self.assertEqual(sum(r["raw"] == r["target"] for r in rows), 24)
+        self.assertEqual(sum(bool(r["terms"]) for r in rows), 12)
+        for row in rows:
+            if row["terms"]:
+                self.assertEqual(sum(t in row["target"] for t in row["terms"]), 1)
+                self.assertEqual(words(row["raw"]), words(row["target"]))
+            self.assertNotIn("[", row["raw"])
+            self.assertNotIn("]", row["target"])
+
+    def test_rebalance_is_deterministic_and_preserves_corrections(self):
+        from federfine.training.conservative import rebalance
+
+        rows = [
+            dict(raw=f"page {i}", target=f"Page {i}.", terms=[]) for i in range(198)
+        ]
+        rows.extend(
+            [
+                dict(raw="ah hello", target="Hello.", terms=[]),
+                dict(raw="use git", target="Use Git.", terms=["Git"]),
+            ]
+        )
+        result = rebalance(rows)
+        self.assertEqual(len(result), len(rows))
+        self.assertEqual(result, rebalance(rows))
+        self.assertEqual(result[-2:], rows[-2:])
+        self.assertEqual(sum(r["raw"] == r["target"] for r in result), 75)
+        self.assertFalse(any(r["raw"] == r["target"] for r in rows))

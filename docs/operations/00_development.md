@@ -16,6 +16,7 @@ Keep feedback under ignored .local/ and use invented examples in bug reports.
 
 Use `just pilot` for local verification and `just pilot-colab` for a paid GPU
 run after training setup. See the [training guide](01_training.md#public-pilot).
+Use `just pilot-v2` and `just pilot-v2-colab` for the [conservative recipe](01_training.md#conservative-second-pilot).
 Run modules from the checkout root with `python -m federfine.<area>.<module>`.
 Tests live under `tests/` and run with `just test`.
 

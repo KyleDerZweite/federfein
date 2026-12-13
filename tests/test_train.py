@@ -43,3 +43,12 @@ class PrecisionTests(unittest.TestCase):
         self.assertIs(base_dtype(torch), torch.bfloat16)
         torch.cuda.is_available.return_value = False
         self.assertIs(base_dtype(torch), torch.float32)
+
+
+class MicrobatchTests(unittest.TestCase):
+    def test_loss_weights_count_only_supervised_tokens(self):
+        from federfine.training.train import chunks
+
+        batch = [([1, 2, 3], [-100, 2, 3]), ([4, 5], [-100, 5]), ([6, 7], [-100, 7])]
+        self.assertEqual(list(chunks(batch, 2)), [(batch[:2], 0.75), (batch[2:], 0.25)])
+        self.assertEqual(list(chunks(batch, 4)), [(batch, 1.0)])

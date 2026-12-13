@@ -40,6 +40,29 @@ A lower error rate can hide lost negation or discarded emphasis. Compare
 `meaning-predictions.jsonl` separately from the validation scores. The 12
 public examples are a regression check. No command here publishes weights.
 
+## Conservative second pilot
+
+Run `just pilot-v2` locally or `just pilot-v2-colab` for the paid L4 job.
+Both regenerate the same public split as the first pilot. The recipe writes
+to `.local/pilot-v2/` and never loads personal data. Each run starts from
+the same base revision with a new adapter, one epoch and 959 updates.
+
+Only the training split changes. The [recipe](../../federfine/training/conservative.py)
+ranks formatting-only pairs without dictionary terms by a salted target
+hash. It replaces 60 of them with [authored examples](../../federfine/training/contrast.txt)
+and uses the clean target as both sides of 845 more pairs. This yields
+1,438 exact identities out of 3,834 examples (37.5%, rounded), up from 569.
+The additions contain 24 clean inputs, 12 dictionary cases and 24 explicit
+self-corrections. Brackets delimit the superseded wording and correction
+cue. A pipe separates dictionary entries. Only the text inside brackets
+is removed from the reference. The markup never enters the model prompt.
+
+Check that both manifests report the same validation digest. Compare the
+saved predictions and review changes to words separately from punctuation.
+A model that copies everything preserves every identity but performs no
+cleanup. The experiment changes both mixture and content, so differences
+cannot be attributed solely to the identity fraction.
+
 ## Local pilot
 
 Install uv and Just. Run `just setup-training` for a CPU environment.
@@ -143,3 +166,29 @@ It disables optional Hub kernels for reproducible startup and installs
 dependencies in a runtime-local environment. Training and evaluation select
 BF16 for base weights on native hardware. CPU and T4 use FP32. LoRA parameters
 may remain in FP32 for optimizer stability.
+
+## Local Radeon run
+
+The second pilot also runs locally on an RX 7700S with 8 GB VRAM. It uses
+a separate environment and a microbatch of two. Start in the repository
+root with a working ROCm driver. Run `just setup-training` and `just pilot-v2`
+first. Check which GPU index refers to the discrete card on your system.
+
+```sh
+uv venv --python 3.12 .local/rocm-v2
+uv pip install --python .local/rocm-v2/bin/python --torch-backend rocm7.2 torch==2.14.1
+uv pip install --python .local/rocm-v2/bin/python transformers==5.27.1 peft==0.22.0
+export HIP_VISIBLE_DEVICES=0 USE_HUB_KERNELS=0 OMP_NUM_THREADS=4
+export PYTORCH_ALLOC_CONF=expandable_segments:True
+.local/rocm-v2/bin/python -m federfine.training.train .local/pilot-v2/train.jsonl \
+  --batch-size 4 --micro-batch-size 2 --output .local/v2-radeon/adapter
+.local/rocm-v2/bin/python -m federfine.evaluation.benchmark .local/pilot-v2/validation.jsonl \
+  --adapter .local/v2-radeon/adapter --predictions .local/v2-radeon/validation.jsonl
+```
+
+PyTorch reports ROCm devices as `cuda`. Confirm that the training log reports
+BF16. Choose a new output directory for each run. Each microbatch contributes
+in proportion to its number of supervised tokens, including the end token.
+The optimizer updates once per batch of four, including one final partial
+batch. Set `HF_HUB_OFFLINE=1` for local evaluation after caching the base
+model. Always keep personal transcripts and predictions off remote runtimes.
