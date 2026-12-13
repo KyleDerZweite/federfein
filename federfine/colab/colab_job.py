@@ -32,11 +32,18 @@ def package(source, archive):
         bundle.writestr("pairs.jsonl", content)
 
 
-def monitor(cli, name, folder, deadline):
+def monitor(cli, name, folder, deadline, keepalive_every=9):
     log = folder / "training.log"
     failures = 0
+    polls = 0
     while time.monotonic() < deadline:
         time.sleep(20)
+        polls += 1
+        if keepalive_every and polls % keepalive_every == 0:
+            try:
+                cli("exec", "-s", name, "-f", "federfine/colab/keepalive.py", timeout=30)
+            except subprocess.SubprocessError:
+                pass
         try:
             cli("download", "-s", name, "/content/training.log", str(log))
         except subprocess.SubprocessError:
