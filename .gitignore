@@ -44,3 +44,4 @@ checkpoints/
 *.opus
 *.webm
 !/meaning.jsonl
+!/tests/intent_cases.jsonl

@@ -1,0 +1,24 @@
+{"raw": "die fähre legt am sonntag nee am montag ab", "target": "Die Fähre legt am Montag ab.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "die fähre legt am sonntag und am montag ab", "target": "Die Fähre legt am Sonntag und am Montag ab.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "wir holen morgen nee übermorgen die bretter beim händler ab", "target": "Wir holen übermorgen die Bretter beim Händler ab.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "wir holen morgen oder übermorgen die bretter beim händler ab", "target": "Wir holen morgen oder übermorgen die Bretter beim Händler ab.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "der schnitt dauert vier nee warte ich meine fünf minuten", "target": "Der Schnitt dauert fünf Minuten.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "der schnitt dauert vier bis fünf minuten", "target": "Der Schnitt dauert vier bis fünf Minuten.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "bitte speichere die vorschau nee das original im archiv", "target": "Bitte speichere das Original im Archiv.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "bitte speichere die vorschau und das original im archiv", "target": "Bitte speichere die Vorschau und das Original im Archiv.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "die sitzung beginnt um elf nein ich meine um zwölf", "target": "Die Sitzung beginnt um zwölf.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "nein ich meine die sitzung um elf und die um zwölf", "target": "Nein, ich meine die Sitzung um elf und die um zwölf.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "die plakate hängen im westflügel nee warte ostflügel", "target": "Die Plakate hängen im Ostflügel.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "die plakate hängen im westflügel nicht im ostflügel", "target": "Die Plakate hängen im Westflügel, nicht im Ostflügel.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "the tour starts at eight no i mean nine by the fountain", "target": "The tour starts at nine by the fountain.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "the tour starts at eight or nine by the fountain", "target": "The tour starts at eight or nine by the fountain.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "use the wide wait no narrow lens for this shot", "target": "Use the narrow lens for this shot.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "use the wide lens and the narrow lens for this shot", "target": "Use the wide lens and the narrow lens for this shot.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "i ordered twelve no sorry twenty envelopes", "target": "I ordered twenty envelopes.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "i ordered twelve envelopes not twenty", "target": "I ordered twelve envelopes, not twenty.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "please change the label to draft no i mean final", "target": "Please change the label to final.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "please change the label from draft to final", "target": "Please change the label from draft to final.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "our guest arrives on tuesday wait no wednesday afternoon", "target": "Our guest arrives on Wednesday afternoon.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "our guest arrives on tuesday and leaves on wednesday afternoon", "target": "Our guest arrives on Tuesday and leaves on Wednesday afternoon.", "terms": [], "split": "validation", "kind": "retain"}
+{"raw": "the recording is too slow no i mean too fast", "target": "The recording is too fast.", "terms": [], "split": "validation", "kind": "replace"}
+{"raw": "the recording is much much too fast", "target": "The recording is much, much too fast.", "terms": [], "split": "validation", "kind": "retain"}

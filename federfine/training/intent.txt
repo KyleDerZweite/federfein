@@ -1,0 +1,80 @@
+Die Karten gehen [morgen nee ]übermorgen in den Verkauf.
+Ich bin [am Dienstag nee warte ich meine ]am Donnerstag wieder im Büro.
+Kannst du die Probe [auf Freitag nee ]auf Samstag verschieben?
+Wir treffen uns [heute nee ]morgen nach der letzten Vorstellung.
+Der Bus fährt um [neun nee ]zehn vor sieben ab.
+Bitte trag den [achten nee warte ]elften Juni ein.
+Die Schilder kommen [an die Tür nee ich meine ]ans Fenster.
+Ich bestelle [drei nee ]zwei große und eine kleine Schale.
+Das Angebot gilt bis [Montag nee ]Mittwoch einschließlich.
+Wir müssten [vor der Pause nee warte ich meine ]nach der Pause aufbauen.
+Die Fotos liegen im [roten nein ich meine ]gelben Umschlag.
+Lass uns den Spaziergang [heute Abend nee ]morgen früh machen.
+Kannst du [die erste nee ]die letzte Zeile stehen lassen?
+Ich habe für [acht nee ich meine ]zehn Personen reserviert.
+Wir liefern [am Wochenende nee warte ]am Montag direkt zur Halle.
+Für das Backup nehmen wir [den Laptop nee ]die externe Platte.
+Ich brauche den Export als [PDF nee ich meine ]CSV für den Import.
+Der Review beginnt um [14 nee ]15 Uhr und dauert eine Stunde.
+Gib dem Cache [30 nee warte ]60 Sekunden Zeit.
+Die Deadline für den Release ist [morgen nee ]übermorgen um zwölf.
+I'll pick up the prints on [Friday no I mean ]Saturday after lunch.
+We need [nine wait no ]twelve folders for the workshop.
+The spare keys are in the [desk no sorry ]drawer by the door.
+Could we switch to the [morning no I mean ]evening train?
+Please move the check-in to [June wait no ]July.
+We agreed to [double no sorry ]halve the distance for beginners.
+I can stay until [four no I mean ]five if that helps.
+Take the [first wait no ]second exit after the bridge.
+The next chapter starts on page [thirty no sorry ]forty.
+Let's try [blue no I mean ]purple for the navigation bar.
+Could you share the [audio wait no ]video track with the editor?
+I'm free [tomorrow no sorry ]the day after tomorrow for a call.
+Please put the caption [above no I mean ]below the chart.
+The new build should run on [Linux wait no ]Android first.
+We tested version [six no I mean ]seven in the lab.
+The key is in the [smaller no sorry ]larger pocket of the bag.
+Can you set the timeout to [ten wait no ]twenty seconds?
+Our flight leaves on [Thursday no I mean ]Friday at dawn.
+Switch the export from JPEG to [WebP no sorry ]PNG.
+The meeting is at [noon wait no ]three in the afternoon.
+Das sollten wir doch eigentlich längst im Backlog haben.
+Könnten wir das einfach so stehen lassen, wie es ist?
+Ich glaube, dass das gerade eben noch funktioniert hat.
+Wir wollten die beiden Icons behalten, oder nicht?
+Nein, ich meine das zweite Feld ganz rechts.
+Ich will morgen oder übermorgen in Ruhe darüber nachdenken.
+Ich bin am Dienstag und am Mittwoch jeweils ab neun erreichbar.
+Die Änderung betrifft den Client, nicht den Server.
+Der Job sollte höchstens fünf Minuten brauchen, vielleicht auch weniger.
+Die beiden Projekte müssen am Ende dasselbe Interface haben.
+Die Antwort ist eher nein, aber ich frage noch mal nach.
+Ich meine, wir sollten einfach beide Varianten im Repo haben.
+Der Text soll sehr, sehr leise gesprochen werden.
+Das ist wirklich wirklich wichtig für die letzte Szene.
+Warte bitte kurz, ich möchte den Satz noch fertig schreiben.
+Die Labels heißen Start und Start, weil sie in zwei verschiedenen Menüs stehen.
+Lass die Zeile mit dem Wort nein bitte drin.
+Wenn wir das so planen, sollten wir auch genug Puffer haben.
+Wir können den Branch mergen oder erst die Tests abwarten.
+Das müssen wir nicht neu trainieren, wir können es auch weiterverwenden.
+We won't need a second account, will we?
+I thought that that was the whole point.
+We could start on Monday or Tuesday depending on the weather.
+It sounds like a bell, almost like the one outside.
+The last slide should look just like the first one.
+I meant sixteen, not sixty.
+We should have enough time to check the logs, shouldn't we?
+Can we keep the title exactly as it is?
+That was really really close to the limit.
+I just just managed to catch the last ferry.
+If that fails, it fails and we try again.
+We had had the same problem before the update.
+No, I mean the button on the other side.
+Please write the word stop twice, stop stop.
+It's a long way to go for one meeting, isn't it?
+We need to know whether the build passed and whether the tests ran.
+The package might still arrive today, but I wouldn't count on it.
+I'd like to leave the last two lines alone.
+I don't think we should remove the question, do you?
+We can wait for the review and then decide if we want to publish.

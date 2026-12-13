@@ -75,3 +75,5 @@ the tool rebuilds train.jsonl and validation.jsonl from the decisions.
 Keep manual corrections in a separate file. Validation can be empty until
 the corresponding examples have been reviewed. Do not copy generated
 transcripts into the public repository.
+
+Use `just pilot-v3` for the [balanced training mix](01_training.md#balanced-third-pilot).

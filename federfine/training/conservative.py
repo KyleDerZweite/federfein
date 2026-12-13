@@ -1,4 +1,4 @@
-"""Build the second pilot without changing the validation set or step count."""
+"""Build a pilot without changing the validation set or step count."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -6,8 +6,8 @@ from federfine.datasets.fidelity import words
 
 
 # Square brackets mark an explicit false start. All other words must survive.
-def additions():
-    for line in Path(__file__).with_name("contrast.txt").read_text().splitlines():
+def additions(filename="contrast.txt", *, format_all=False):
+    for line in Path(__file__).with_name(filename).read_text().splitlines():
         if not line:
             continue
         text, *terms = line.split("|")
@@ -17,14 +17,16 @@ def additions():
             target = prefix + rest.split("]")[1]
         else:
             target = text
-        if terms or "[" in text:
+        if format_all or terms or "[" in text:
             raw = raw.rstrip(".?").lower()
         yield dict(raw=raw, target=target, terms=terms)
 
 
-def rebalance(rows):
+def rebalance(rows, *, balanced=False):
     extra = list(additions())
-    identities = round(len(rows) * 0.375)
+    if balanced:
+        extra.extend(additions("intent.txt", format_all=True))
+    identities = round(len(rows) * (0.275 if balanced else 0.375))
     remaining = identities - sum(r["raw"] == r["target"] for r in rows + extra)
     eligible = [
         i

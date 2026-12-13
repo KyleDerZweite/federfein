@@ -31,7 +31,7 @@ def split(rows, count=200):
     return ordered[count:], [dict(row, split="validation") for row in ordered[:count]]
 
 
-def prepare(source, conservative=False):
+def prepare(source, conservative=False, *, balanced=False):
     if sha256(source.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("Unexpected dataset checksum")
     pairs = load_pairs([source])
@@ -39,10 +39,14 @@ def prepare(source, conservative=False):
         raise ValueError("Expected 4,034 distinct training prompts")
     train, validation = split(list(read_rows(source)))
     root = ROOT
-    if conservative:
-        train = rebalance(train)
-        check_public(train + validation)
-        root = ROOT.with_name("pilot-v2")
+    recipe = "original"
+    if conservative or balanced:
+        recipe = "balanced" if balanced else "conservative"
+        train = rebalance(train, balanced=balanced)
+        check_public(
+            train + validation + list(read_rows(Path("tests/intent_cases.jsonl")))
+        )
+        root = ROOT.with_name("pilot-v3" if balanced else "pilot-v2")
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
@@ -60,7 +64,7 @@ def prepare(source, conservative=False):
         max_tokens=max(lengths),
         train=len(train),
         identities=sum(r["raw"] == r["target"] for r in train),
-        recipe="conservative" if conservative else "original",
+        recipe=recipe,
         validation=len(validation),
         copy=metrics(validation, [r["raw"] for r in validation]),
     )
@@ -81,7 +85,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--launch", action="store_true")
-    parser.add_argument("--conservative", action="store_true")
+    recipes = parser.add_mutually_exclusive_group()
+    recipes.add_argument("--conservative", action="store_true")
+    recipes.add_argument("--balanced", action="store_true")
     args = parser.parse_args()
     if not args.source:
         from huggingface_hub import hf_hub_download
@@ -95,7 +101,7 @@ if __name__ == "__main__":
                 token=False,
             )
         )
-    source = prepare(args.source, args.conservative)
+    source = prepare(args.source, args.conservative, balanced=args.balanced)
     if args.launch:
         from federfine.colab.colab_job import run
 

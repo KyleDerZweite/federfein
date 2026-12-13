@@ -90,3 +90,6 @@ pilot-v2:
 
 pilot-v2-colab:
     .local/train/bin/python -m federfine.training.pilot --conservative --launch
+
+pilot-v3:
+    .local/train/bin/python -m federfine.training.pilot --balanced

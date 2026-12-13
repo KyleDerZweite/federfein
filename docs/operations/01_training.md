@@ -192,3 +192,29 @@ in proportion to its number of supervised tokens, including the end token.
 The optimizer updates once per batch of four, including one final partial
 batch. Set `HF_HUB_OFFLINE=1` for local evaluation after caching the base
 model. Always keep personal transcripts and predictions off remote runtimes.
+
+## Balanced third pilot
+
+Run `just pilot-v3` to prepare the fixed split under `.local/pilot-v3/`.
+This keeps the 60 examples from the second pilot and adds 80 [intent
+examples](../../federfine/training/intent.txt) in the next formatting slots.
+Forty contain explicit corrections. The other forty require retaining all
+words, including repeated emphasis, alternative dates and question tags.
+The input for each is lowercased with terminal punctuation removed.
+461 other formatting slots become exact identities, giving 1,054 unchanged
+pairs in 3,834 training rows (27.5% rounded).
+
+After [Radeon setup](#local-radeon-run), run the following from the root.
+
+```sh
+.local/rocm-v2/bin/python -m federfine.training.train .local/pilot-v3/train.jsonl \
+  --batch-size 4 --micro-batch-size 2 --output .local/v3-radeon/adapter
+.local/rocm-v2/bin/python -m federfine.evaluation.benchmark .local/pilot-v3/validation.jsonl \
+  --adapter .local/v3-radeon/adapter --predictions .local/v3-radeon/validation.jsonl
+just benchmark tests/intent_cases.jsonl --adapter .local/v3-radeon/adapter
+```
+
+The [paired regression cases](../../tests/intent_cases.jsonl) alternate
+between explicit corrections and similar wording where both values,
+emphasis or negation must survive. Keep these out of training. Use the
+same device and precision for adapter comparisons.

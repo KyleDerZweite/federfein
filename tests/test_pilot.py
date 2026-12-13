@@ -94,3 +94,23 @@ class ConservativeTests(TestCase):
         self.assertEqual(result[-2:], rows[-2:])
         self.assertEqual(sum(r["raw"] == r["target"] for r in result), 75)
         self.assertFalse(any(r["raw"] == r["target"] for r in rows))
+
+    def test_balanced_mix_preserves_size_and_excludes_regression_cases(self):
+        from federfine.training.conservative import additions, rebalance
+        from federfine.training.train import read_rows
+        from federfine.datasets.fidelity import check_public, words
+
+        extra = list(additions("intent.txt", format_all=True))
+        self.assertEqual(len(extra), 80)
+        self.assertEqual(sum(words(r["raw"]) != words(r["target"]) for r in extra), 40)
+        cases = list(read_rows(Path("tests/intent_cases.jsonl")))
+        self.assertEqual(len(cases), 24)
+        self.assertTrue(all(r["split"] == "validation" for r in cases))
+        check_public(extra + list(additions()) + cases)
+        rows = [
+            dict(raw=f"page {i}", target=f"Page {i}.", terms=[]) for i in range(400)
+        ]
+        mixed = rebalance(rows, balanced=True)
+        self.assertEqual(len(mixed), 400)
+        self.assertEqual(sum(r["raw"] == r["target"] for r in mixed), 110)
+        self.assertEqual(mixed, rebalance(rows, balanced=True))
