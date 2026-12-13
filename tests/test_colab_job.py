@@ -99,3 +99,27 @@ class FullCheckpointTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "checksum"):
                 retrieve_weights(transfer, "test", root)
             self.assertEqual(path.read_bytes(), b"firstsecond")
+
+
+class PublicAPITests(unittest.TestCase):
+    @patch("federfine.colab.public_api.time.sleep")
+    def test_selects_eligible_gpu_and_polls_v1(self, sleep):
+        from unittest.mock import Mock
+        from federfine.colab.public_api import allocate
+
+        session = Mock()
+        key = {"accelerator": "L4", "variant": "VARIANT_GPU", "shape": "SHAPE_STANDARD"}
+        session.request.side_effect = [
+            Mock(status_code=200, **{"json.return_value": data})
+            for data in [
+                {"runtimeSpecs": [{"eligible": True, "key": key}]},
+                {"name": "operations/example"},
+                {"done": True, "response": {"name": "runtimes/example"}},
+            ]
+        ]
+        self.assertEqual(
+            allocate(session, "project", "example", "L4"), "runtimes/example"
+        )
+        calls = session.request.call_args_list
+        self.assertEqual(calls[1].kwargs["json"], {"runtimeSpec": key})
+        self.assertTrue(calls[2].args[1].endswith("/v1/operations/example"))

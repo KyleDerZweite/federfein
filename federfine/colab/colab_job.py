@@ -105,6 +105,29 @@ def run(source, smoke=False, pilot=False, full=False, gpu="L4"):
             env.setdefault("COLAB_CLI_ASSIGN_RETRIES", "0")
         subprocess.run(["colab", *args], check=True, timeout=timeout, env=env)
 
+    def runtime(action):
+        project = os.getenv("FEDERFINE_COLAB_PROJECT")
+        if project:
+            python = os.environ["FEDERFINE_COLAB_PYTHON"]
+            subprocess.run(
+                [
+                    python,
+                    "-m",
+                    "federfine.colab.public_api",
+                    project,
+                    action,
+                    name,
+                    "--gpu",
+                    gpu,
+                ],
+                check=True,
+                timeout=750,
+            )
+        elif action == "new":
+            cli("new", "-s", name, "--gpu", gpu, timeout=360)
+        else:
+            cli("stop", "-s", name)
+
     def usage(stage):
         result = subprocess.check_output(["colab", "usage"], text=True, timeout=30)
         (folder / f"{stage}.txt").write_text(result)
@@ -112,7 +135,7 @@ def run(source, smoke=False, pilot=False, full=False, gpu="L4"):
 
     usage("before")
     try:
-        cli("new", "-s", name, "--gpu", gpu, timeout=360)
+        runtime("new")
         usage("running")
         cli("upload", "-s", name, str(archive), "/content/input.zip")
         limit = 600 if smoke else 14400
@@ -171,7 +194,7 @@ def run(source, smoke=False, pilot=False, full=False, gpu="L4"):
     finally:
         failure = sys.exception()
         try:
-            cli("stop", "-s", name)
+            runtime("stop")
         except subprocess.SubprocessError as error:
             if failure is None:
                 raise

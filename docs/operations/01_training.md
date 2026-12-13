@@ -236,3 +236,24 @@ microbatches of four, weighted by answer token count. The final batch has
 The launcher retrieves the checkpoint in 24 MiB pieces, checks each SHA-256
 digest before installing the weights and releases the runtime. Allow at
 least 4 GB of free disk space. Publication is a separate manual step.
+
+### Optional public Colab API
+
+Enable the Colab API on a dedicated Google Cloud quota project. The signed-in
+Colab user needs `serviceusage.services.use` there. For a uv installation of
+google-colab-cli 0.8.1, check eligible GPUs before requesting a paid runtime:
+
+```sh
+export FEDERFINE_COLAB_PROJECT="your-project-id"
+export FEDERFINE_COLAB_PYTHON="$(uv tool dir)/google-colab-cli/bin/python"
+"$FEDERFINE_COLAB_PYTHON" -m federfine.colab.public_api "$FEDERFINE_COLAB_PROJECT"
+just pilot-v4-colab
+```
+
+The experimental client uses the CLI's OAuth session and session store.
+It requests a runtime through v1beta and checks its operation through v1.
+The CLI handles file transfers and kernel execution. Eligibility does not
+guarantee capacity. Check `colab sessions` after any interrupted run.
+Unset both variables to restore the default CLI allocation path.
+The [browser notebook](https://colab.research.google.com/github/KyleDerZweite/federfine/blob/main/notebooks/train_v4.ipynb)
+works without these variables or a quota project.
