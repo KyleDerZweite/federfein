@@ -90,7 +90,7 @@ if __name__ == "__main__":
     recipes.add_argument("--balanced", action="store_true")
     parser.add_argument(
         "--full-colab",
-        choices=["L4", "A100"],
+        choices=["T4", "L4", "A100"],
         help="Launch full text fine-tuning on the balanced split",
     )
     args = parser.parse_args()
