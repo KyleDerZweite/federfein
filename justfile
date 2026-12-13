@@ -93,3 +93,7 @@ pilot-v2-colab:
 
 pilot-v3:
     .local/train/bin/python -m federfine.training.pilot --balanced
+
+[positional-arguments]
+pilot-v4-colab gpu="L4":
+    .local/train/bin/python -m federfine.training.pilot --full-colab "$1"

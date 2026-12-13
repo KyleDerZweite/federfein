@@ -44,11 +44,17 @@ flowchart LR
     A["4,034 synthetic pairs"] --> B["3,834 training pairs"]
     A --> C["200 validation pairs"]
     B --> D["Qwen3.5 0.8B + LoRA"]
-    D --> E["Compare adapter with copying"]
+    B --> H["v4 full text fine-tuning"]
+    H --> E["Compare predictions with copying"]
+    D --> E
     C --> E
     F["24 meaning checks"] --> E
     E --> G["Review predictions locally"]
 ```
+
+For a standalone checkpoint, use the [v4 full training recipe](docs/operations/01_training.md#full-text-fine-tuning-v4).
+`just pilot-v4-colab` requests a billable L4. Use `just pilot-v4-colab A100`
+to request an A100 instead. Both train on the balanced v3 split.
 
 See the [pipeline and source map](docs/internals/01_architecture.md#pipeline-and-source-map)
 for the optional speech path and the private adaptation plan.

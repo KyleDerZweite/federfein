@@ -1,4 +1,4 @@
-"""Compare copy-through and a PEFT adapter on the same held-out text."""
+"""Compare copy-through and a full checkpoint or PEFT adapter on the same held-out text."""
 
 import argparse
 import json
@@ -61,16 +61,19 @@ def predict(rows, adapter):
     from peft import PeftModel, PeftConfig
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    config = PeftConfig.from_pretrained(adapter)
-    base = config.base_model_name_or_path
+    full = (Path(adapter) / "config.json").is_file() and not (
+        Path(adapter) / "adapter_config.json"
+    ).exists()
+    config = None if full else PeftConfig.from_pretrained(adapter)
+    base = adapter if full else config.base_model_name_or_path
     tokenizer = AutoTokenizer.from_pretrained(adapter)
     model = AutoModelForCausalLM.from_pretrained(
         base,
         dtype=base_dtype(torch),
-        revision=config.revision,
+        revision=None if full else config.revision,
     )
     model = (
-        PeftModel.from_pretrained(model, adapter)
+        (model if full else PeftModel.from_pretrained(model, adapter))
         .to("cuda" if torch.cuda.is_available() else "cpu")
         .eval()
     )
@@ -107,7 +110,7 @@ def predict(rows, adapter):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path, nargs="?", default=Path("examples.jsonl"))
-    parser.add_argument("--adapter")
+    parser.add_argument("--adapter", "--checkpoint")
     parser.add_argument("--predictions", type=Path)
     args = parser.parse_args()
     rows = list(read_rows(args.file))

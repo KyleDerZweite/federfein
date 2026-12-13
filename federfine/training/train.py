@@ -1,4 +1,4 @@
-"""Fit a local LoRA adapter on explicitly reviewed transcript pairs."""
+"""Fit a full text model or LoRA adapter on explicitly reviewed transcript pairs."""
 
 import argparse
 import json
@@ -93,6 +93,11 @@ def main():
     parser.add_argument("--output", type=Path, default=Path(".local/adapter"))
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--micro-batch-size", type=int)
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Full text BF16 fine-tuning with FP32 master weights",
+    )
     args = parser.parse_args()
     if (
         args.micro_batch_size is not None
@@ -115,23 +120,31 @@ def main():
     data = [encode(tokenizer, pair) for pair in pairs]
     model = AutoModelForCausalLM.from_pretrained(
         args.base,
-        dtype=base_dtype(torch),
+        dtype=torch.float32 if args.full else base_dtype(torch),
         revision=revision,
     )
     print(f"Training on {device} with base weights in {model.dtype}", flush=True)
-    model = get_peft_model(
-        model,
-        LoraConfig(
-            task_type="CAUSAL_LM",
-            revision=revision,
-            r=8,
-            lora_alpha=16,
-            target_modules=["q_proj", "v_proj"],
-        ),
-    ).to(device)
+    if args.full:
+        if base_dtype(torch) != torch.bfloat16:
+            parser.error("Full training requires native BF16")
+        model.requires_grad_(True).to(device)
+        print("Trainable parameters:", sum(p.numel() for p in model.parameters()))
+    else:
+        model = get_peft_model(
+            model,
+            LoraConfig(
+                task_type="CAUSAL_LM",
+                revision=revision,
+                r=8,
+                lora_alpha=16,
+                target_modules=["q_proj", "v_proj"],
+            ),
+        ).to(device)
     model.train()
     optimizer = torch.optim.AdamW(
-        (p for p in model.parameters() if p.requires_grad), lr=1e-4
+        (p for p in model.parameters() if p.requires_grad),
+        lr=8e-6 if args.full else 1e-4,
+        fused=True if args.full else None,
     )
     order = torch.randperm(len(data)).tolist()
     for start in range(0, len(order), args.batch_size):
@@ -140,22 +153,29 @@ def main():
         step_loss = 0.0
         for part, weight in chunks(batch, args.micro_batch_size or args.batch_size):
             ids, labels, mask = pad_batch(part, tokenizer.eos_token_id)
-            loss = model(
-                input_ids=torch.tensor(ids, device=device),
-                attention_mask=torch.tensor(mask, device=device),
-                labels=torch.tensor(labels, device=device),
-                use_cache=False,
-            ).loss
+            with torch.autocast(device, dtype=torch.bfloat16, enabled=args.full):
+                loss = model(
+                    input_ids=torch.tensor(ids, device=device),
+                    attention_mask=torch.tensor(mask, device=device),
+                    labels=torch.tensor(labels, device=device),
+                    use_cache=False,
+                ).loss
             if not torch.isfinite(loss):
                 raise ValueError("Non-finite training loss")
             (loss * weight).backward()
             step_loss += loss.detach().item() * weight
+        if args.full:
+            torch.nn.utils.clip_grad_norm_(
+                model.parameters(), 1.0, error_if_nonfinite=True
+            )
         optimizer.step()
         if start % (25 * args.batch_size) == 0 or start + len(batch) == len(data):
             print(
                 f"Examples {start + len(batch)}/{len(data)} loss {step_loss:.4f}",
                 flush=True,
             )
+    if args.full:
+        model.bfloat16()
     model.save_pretrained(args.output)
     tokenizer.save_pretrained(args.output)
 

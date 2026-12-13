@@ -73,3 +73,29 @@ class ColabTests(unittest.TestCase):
                     check=True,
                     capture_output=True,
                 )
+
+
+class FullCheckpointTests(unittest.TestCase):
+    def test_verifies_parts_before_installing(self):
+        from hashlib import sha256
+        from federfine.colab.colab_job import retrieve_weights
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "checkpoint").mkdir()
+            parts = [b"first", b"second"]
+            hashes = [sha256(p).hexdigest() for p in parts]
+
+            def transfer(command, flag, session, remote, destination):
+                if remote.endswith(".json"):
+                    Path(destination).write_text(json.dumps(hashes))
+                else:
+                    Path(destination).write_bytes(parts[int(remote.split("-")[-1])])
+
+            retrieve_weights(transfer, "test", root)
+            path = root / "checkpoint/model.safetensors"
+            self.assertEqual(path.read_bytes(), b"firstsecond")
+            parts[0] = b"corrupted"
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                retrieve_weights(transfer, "test", root)
+            self.assertEqual(path.read_bytes(), b"firstsecond")

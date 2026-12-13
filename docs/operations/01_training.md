@@ -218,3 +218,21 @@ The [paired regression cases](../../tests/intent_cases.jsonl) alternate
 between explicit corrections and similar wording where both values,
 emphasis or negation must survive. Keep these out of training. Use the
 same device and precision for adapter comparisons.
+
+## Full text fine-tuning (v4)
+
+Run `just setup-training` and `just pilot-v4-colab`. Pass `A100` as the
+last argument to select that GPU instead of the default L4. The v3 split
+is regenerated locally. Only the public pilot and evaluation cases are
+packaged. The worker starts from the pinned base, trains every parameter
+of the causal text model and saves standalone BF16 weights and tokenizer.
+It does not load a v3 adapter or train the vision encoder.
+
+One epoch uses 240 AdamW steps at 8e-6, gradient norm clipping at 1,
+FP32 master weights and BF16 autocast. Each batch of 16 is split into
+microbatches of four, weighted by answer token count. The final batch has
+10 examples. Batch size and learning rate also differ from v3.
+
+The launcher retrieves the checkpoint in 24 MiB pieces, checks each SHA-256
+digest before installing the weights and releases the runtime. Allow at
+least 4 GB of free disk space. Publication is a separate manual step.

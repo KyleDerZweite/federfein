@@ -1,6 +1,7 @@
-"""Run reviewed pairs on a dedicated L4 and bring the adapter home."""
+"""Train on a dedicated Colab GPU and download the resulting model."""
 
 import argparse
+from hashlib import sha256
 import json
 import os
 import sys
@@ -54,7 +55,35 @@ def monitor(cli, name, folder, deadline):
     raise TimeoutError("Colab training exceeded the time limit")
 
 
-def run(source, smoke=False, pilot=False):
+def retrieve_weights(cli, name, folder):
+    cli("download", "-s", name, "/content/parts.json", str(folder / "parts.json"))
+    hashes = json.loads((folder / "parts.json").read_text())
+    if not hashes:
+        raise ValueError("Empty checkpoint")
+    temp = folder / "weights.tmp"
+    part = folder / "part.tmp"
+    with temp.open("wb") as stream:
+        for i, digest in enumerate(hashes):
+            for attempt in range(3):
+                try:
+                    cli("download", "-s", name, f"/content/part-{i}", str(part))
+                    content = part.read_bytes()
+                    if sha256(content).hexdigest() != digest:
+                        raise ValueError("Checkpoint checksum mismatch")
+                    stream.write(content)
+                    part.unlink()
+                    break
+                except (ValueError, subprocess.SubprocessError):
+                    if attempt == 2:
+                        raise
+    temp.replace(folder / "checkpoint/model.safetensors")
+
+
+def run(source, smoke=False, pilot=False, full=False, gpu="L4"):
+    if gpu not in ("L4", "A100"):
+        raise ValueError("Choose L4 or A100")
+    if full and (not pilot or smoke):
+        raise ValueError("Full training requires a pilot split")
     name = "federfine-" + uuid4().hex[:10]
     folder = Path(".local") / name
     folder.mkdir(parents=True)
@@ -62,6 +91,9 @@ def run(source, smoke=False, pilot=False):
     package(source, archive)
     if pilot:
         with ZipFile(archive, "a") as bundle:
+            if full:
+                bundle.writestr("full.flag", "")
+                bundle.write("tests/intent_cases.jsonl", "intent_cases.jsonl")
             for file in ("validation.jsonl", "manifest.json"):
                 bundle.write(source.with_name(file), file)
     print(f"Session {name}, results in {folder}", flush=True)
@@ -80,7 +112,7 @@ def run(source, smoke=False, pilot=False):
 
     usage("before")
     try:
-        cli("new", "-s", name, "--gpu", "L4", timeout=360)
+        cli("new", "-s", name, "--gpu", gpu, timeout=360)
         usage("running")
         cli("upload", "-s", name, str(archive), "/content/input.zip")
         limit = 600 if smoke else 14400
@@ -123,12 +155,18 @@ def run(source, smoke=False, pilot=False):
                 time.sleep(5)
         with ZipFile(folder / "result.zip") as result:
             for file in (
-                "adapter/adapter_config.json",
-                "adapter/adapter_model.safetensors",
-                "metrics.txt",
+                ("checkpoint/config.json", "metrics.txt")
+                if full
+                else (
+                    "adapter/adapter_config.json",
+                    "adapter/adapter_model.safetensors",
+                    "metrics.txt",
+                )
             ):
                 result.getinfo(file)
             result.extractall(folder)
+        if full:
+            retrieve_weights(cli, name, folder)
         print((folder / "metrics.txt").read_text())
     finally:
         failure = sys.exception()

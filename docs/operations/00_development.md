@@ -77,3 +77,9 @@ the corresponding examples have been reviewed. Do not copy generated
 transcripts into the public repository.
 
 Use `just pilot-v3` for the [balanced training mix](01_training.md#balanced-third-pilot).
+
+For the full text checkpoint, run `just pilot-v4-colab` (L4) or
+`just pilot-v4-colab A100`. Each command requests one billable runtime.
+Check `colab sessions` before switching GPUs after an allocation timeout.
+Use `python -m federfine.evaluation.benchmark meaning.jsonl --checkpoint PATH`
+in the training environment to evaluate a downloaded checkpoint directory.

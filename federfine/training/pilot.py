@@ -88,7 +88,14 @@ if __name__ == "__main__":
     recipes = parser.add_mutually_exclusive_group()
     recipes.add_argument("--conservative", action="store_true")
     recipes.add_argument("--balanced", action="store_true")
+    parser.add_argument(
+        "--full-colab",
+        choices=["L4", "A100"],
+        help="Launch full text fine-tuning on the balanced split",
+    )
     args = parser.parse_args()
+    if args.full_colab and (args.conservative or args.launch):
+        parser.error("--full-colab launches the balanced recipe directly")
     if not args.source:
         from huggingface_hub import hf_hub_download
 
@@ -101,8 +108,10 @@ if __name__ == "__main__":
                 token=False,
             )
         )
-    source = prepare(args.source, args.conservative, balanced=args.balanced)
-    if args.launch:
+    source = prepare(
+        args.source, args.conservative, balanced=args.balanced or bool(args.full_colab)
+    )
+    if args.launch or args.full_colab:
         from federfine.colab.colab_job import run
 
-        run(source, pilot=True)
+        run(source, pilot=True, full=bool(args.full_colab), gpu=args.full_colab or "L4")

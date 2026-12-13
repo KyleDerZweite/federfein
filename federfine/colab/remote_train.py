@@ -15,14 +15,16 @@ def main():
         ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], text=True
     ).strip()
     print(gpu, flush=True)
-    if "L4" not in gpu.split():
-        raise RuntimeError("Expected an L4")
+    if "L4" not in gpu.split() and "A100" not in gpu:
+        raise RuntimeError("Expected an L4 or A100")
 
     if not torch.cuda.is_bf16_supported(including_emulation=False):
-        raise RuntimeError("The L4 pilot requires native BF16")
+        raise RuntimeError("The pilot requires native BF16")
     os.environ["USE_HUB_KERNELS"] = "0"
     with ZipFile(root / "input.zip") as data:
         data.extractall(root)
+    full = (root / "full.flag").exists()
+    output = "checkpoint" if full else "adapter"
     venv = root / "federfine-env"
     subprocess.run(
         [
@@ -58,9 +60,10 @@ def main():
             "federfine.training.train",
             "pairs.jsonl",
             "--output",
-            "adapter",
+            output,
+            *(["--full", "--micro-batch-size", "4"] if full else []),
             "--batch-size",
-            "4" if (root / "manifest.json").exists() else "1",
+            "16" if full else "4" if (root / "manifest.json").exists() else "1",
         ],
         cwd=root,
         check=True,
@@ -69,9 +72,21 @@ def main():
     files = ["examples"]
     if (root / "manifest.json").exists():
         files.extend(["meaning", "validation"])
+    if full:
+        import hashlib
+        import json
+
+        files.append("intent_cases")
+        # Keep individual transfers below notebook gateway limits.
+        parts = []
+        with (root / output / "model.safetensors").open("rb") as weights:
+            while chunk := weights.read(24 * 1024**2):
+                (root / f"part-{len(parts)}").write_bytes(chunk)
+                parts.append(hashlib.sha256(chunk).hexdigest())
+        (root / "parts.json").write_text(json.dumps(parts))
     with ZipFile(root / "adapter.zip", "w", ZIP_DEFLATED) as result:
-        for path in (root / "adapter").iterdir():
-            if path.is_file():
+        for path in (root / output).iterdir():
+            if path.is_file() and not (full and path.suffix == ".safetensors"):
                 result.write(path, path.relative_to(root))
     from shutil import copyfile
 
@@ -87,7 +102,7 @@ def main():
                     "federfine.evaluation.benchmark",
                     name + ".jsonl",
                     "--adapter",
-                    "adapter",
+                    output,
                     "--predictions",
                     predictions,
                 ],
