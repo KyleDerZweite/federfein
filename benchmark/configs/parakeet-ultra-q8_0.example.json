@@ -1,0 +1,11 @@
+{
+  "kind": "transcribe_cpp",
+  "model": "Parakeet Ultra Q8_0",
+  "binary": "${HOME}/.local/share/feder/model-comparison/asr-runtime/replay-v042",
+  "libdir": "${HOME}/.local/share/feder/model-comparison/asr-runtime/release-v0.4.2/transcribe-native-linux-x86_64-cpu-vulkan",
+  "weights": "${HOME}/.local/share/feder/prototype-tools/whisper.cpp/models/parakeet-ultra-Q8_0.gguf",
+  "language": "auto",
+  "backend": "vulkan",
+  "runtime_revision": "transcribe.cpp v0.4.2",
+  "timeout_s": 300
+}

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import time
@@ -34,7 +35,14 @@ def provenance(config):
     else:
         for field in ["weights", "projector", "binary"]:
             if field in config:
-                result[field + "_sha256"] = file_digest(Path(os.path.expandvars(config[field])))
+                raw = os.path.expandvars(str(config[field]))
+                resolved = Path(raw)
+                if field == "binary" and not resolved.is_file():
+                    found = shutil.which(raw)
+                    if found:
+                        resolved = Path(found)
+                if resolved.is_file():
+                    result[field + "_sha256"] = file_digest(resolved)
     if "weights_sha256" in result:
         if config.get("weights_sha256") and config["weights_sha256"] != result["weights_sha256"]:
             raise ValueError("Model weights do not match the configured digest")
@@ -68,26 +76,67 @@ def transcribe(config, sample, work):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-ar", "16000", "-ac", "1", str(wav)],
                    check=True, capture_output=True, timeout=60)
     config = {k: os.path.expandvars(str(v)) if isinstance(v, str) else v for k, v in config.items()}
+    env = None
     if config["kind"] == "whisper":
         output = work / "whisper"
         command = [config["binary"], "-m", config["weights"], "-f", str(wav), "-l", "auto", "-t", str(config.get("threads", 8)),
                    "-bs", "5", "-otxt", "-of", str(output), "-dev", str(config.get("gpu_device", 1))]
+    elif config["kind"] == "transcribe_cpp":
+        command = [config["binary"], config["weights"], str(wav), str(config.get("language", "auto"))]
+        if config.get("backend") == "cpu":
+            command.append("cpu")
+        if config.get("libdir"):
+            existing_ld = os.environ.get("LD_LIBRARY_PATH", "")
+            ld_path = f"{config['libdir']}:{existing_ld}" if existing_ld else config["libdir"]
+            env = {**os.environ, "DIPPER_TRANSCRIBE_LIBDIR": config["libdir"], "LD_LIBRARY_PATH": ld_path}
+    elif config["kind"] == "phonon":
+        template = config.get("args") or ["transcribe", "{wav}", "--model", "{model}"]
+        model_id = config.get("model_id", config["model"])
+        command = [config.get("binary", "phonon")] + [
+            os.path.expandvars(str(arg)).format(wav=str(wav), model=model_id) for arg in template
+        ]
     else:
         command = [config["binary"], "-m", config["weights"], "-mm", config["projector"], "--audio", str(wav),
                    "-sys", "Perform ASR.", "-p", "<__media__>", "--temp", "0", "--device", config.get("device", "Vulkan1"), "-ngl", "99",
                    "-t", "8", "-c", "8192", "-n", "2048", "--single-turn", "--no-display-prompt", "--simple-io", "--no-show-timings"]
-    proc = subprocess.run(command, capture_output=True, text=True, timeout=config.get("timeout_s", 300))
+    proc = subprocess.run(command, capture_output=True, text=True, timeout=config.get("timeout_s", 300), env=env)
     (work / "stdout.txt").write_text(proc.stdout)
     (work / "stderr.txt").write_text(proc.stderr)
     if proc.returncode:
         raise RuntimeError(f"ASR exited {proc.returncode}; see local stderr.txt")
     if config["kind"] == "whisper":
         text = output.with_suffix(".txt").read_text().strip()
-    else:
-        marker = "> <__media__>\n"
-        if marker not in proc.stdout or "\n\nExiting..." not in proc.stdout:
-            raise RuntimeError("Unrecognized llama-cli output; raw output retained")
-        text = proc.stdout.split(marker, 1)[1].split("\n\nExiting...", 1)[0].strip()
+        return text, {"finish_reason": "unknown", "command": command}
+    if config["kind"] == "transcribe_cpp":
+        try:
+            payload = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("Unrecognized transcribe_cpp JSON output; raw output retained") from exc
+        if not payload.get("success") or not isinstance(payload.get("text"), str):
+            raise RuntimeError(f"transcribe_cpp failed: {payload.get('error', 'unknown')}")
+        return payload["text"].strip(), {
+            "finish_reason": "unknown",
+            "command": command,
+            "detected_language": payload.get("detected_language"),
+            "backend": payload.get("backend"),
+            "device": payload.get("device"),
+            "load_seconds": payload.get("load_seconds"),
+            "run_seconds": payload.get("run_seconds"),
+        }
+    if config["kind"] == "phonon":
+        raw = proc.stdout.strip()
+        if raw.startswith("{"):
+            try:
+                payload = json.loads(raw)
+                if isinstance(payload.get("text"), str):
+                    return payload["text"].strip(), {"finish_reason": "unknown", "command": command}
+            except json.JSONDecodeError:
+                pass
+        return raw, {"finish_reason": "unknown", "command": command}
+    marker = "> <__media__>\n"
+    if marker not in proc.stdout or "\n\nExiting..." not in proc.stdout:
+        raise RuntimeError("Unrecognized llama-cli output; raw output retained")
+    text = proc.stdout.split(marker, 1)[1].split("\n\nExiting...", 1)[0].strip()
     return text, {"finish_reason": "unknown", "command": command}
 
 

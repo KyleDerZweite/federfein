@@ -1,0 +1,9 @@
+{
+  "kind": "phonon",
+  "model": "FermionResearch/Phonon-2.5",
+  "model_id": "FermionResearch/Phonon-2.5",
+  "binary": "phonon",
+  "args": ["transcribe", "{wav}", "--model", "{model}"],
+  "runtime_revision": "fermion-research (Phonon-2.5, 156 MB, 25 languages)",
+  "timeout_s": 300
+}

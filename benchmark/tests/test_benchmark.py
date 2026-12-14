@@ -122,6 +122,48 @@ class BenchmarkTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 evaluate([self.sample()], {"kind": "identity"}, "cleanup", "", tmp)
 
+    def test_transcribe_cpp_and_phonon_runners(self):
+        from unittest import mock
+        from federbench.evaluate import transcribe
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            audio = root / "clip.wav"
+            audio.write_bytes(b"RIFFfakewav")
+            work_tc = root / "work_tc"
+            work_tc.mkdir()
+            work_ph = root / "work_ph"
+            work_ph.mkdir()
+            sample = {"id": "clip-1", "audio_path": str(audio)}
+
+            def fake_run(cmd, **kwargs):
+                if cmd[0] == "ffmpeg":
+                    return mock.Mock(returncode=0, stdout="", stderr="")
+                if cmd[0] == "/fake/replay-v042":
+                    self.assertEqual(kwargs["env"]["DIPPER_TRANSCRIBE_LIBDIR"], "/fake/libs")
+                    payload = {"success": True, "text": "Hallo world", "detected_language": "de", "backend": "Vulkan", "device": "RX 7700S", "load_seconds": 0.2, "run_seconds": 0.4}
+                    return mock.Mock(returncode=0, stdout=json.dumps(payload), stderr="")
+                if cmd[0] == "phonon":
+                    self.assertEqual(cmd[1:], ["transcribe", str(work_ph / "input.wav"), "--model", "FermionResearch/Phonon-2.5"])
+                    return mock.Mock(returncode=0, stdout="Hallo world\n", stderr="")
+                raise AssertionError(f"Unexpected command: {cmd}")
+
+            with mock.patch("federbench.evaluate.subprocess.run", side_effect=fake_run):
+                tc_text, tc_meta = transcribe(
+                    {"kind": "transcribe_cpp", "model": "Parakeet Ultra Q8_0", "binary": "/fake/replay-v042", "libdir": "/fake/libs", "weights": "/fake/parakeet.gguf"},
+                    sample,
+                    work_tc,
+                )
+                ph_text, ph_meta = transcribe(
+                    {"kind": "phonon", "model": "FermionResearch/Phonon-2.5", "binary": "phonon"},
+                    sample,
+                    work_ph,
+                )
+            self.assertEqual(tc_text, "Hallo world")
+            self.assertEqual(tc_meta["detected_language"], "de")
+            self.assertEqual(ph_text, "Hallo world")
+            self.assertEqual(ph_meta["finish_reason"], "unknown")
+
 
 if __name__ == "__main__":
     unittest.main()

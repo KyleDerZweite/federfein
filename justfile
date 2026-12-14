@@ -97,3 +97,7 @@ pilot-v3:
 [positional-arguments]
 pilot-v4-colab gpu="L4":
     .local/train/bin/python -m federfine.training.pilot --full-colab "$1"
+
+[positional-arguments]
+verify-gguf path:
+    python3 -m federfine.training.gguf_check --verify "$1"

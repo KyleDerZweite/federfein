@@ -16,8 +16,15 @@
 
 <p align="center"><img src=".github/readme/hero.webp" width="100%" alt="A turquoise waveform passes through a feather and becomes lines of text." /></p>
 
-[Feder](https://github.com/KyleDerZweite/feder) is the first dictation app we
-want to support. Our [training strategy](docs/internals/01_architecture.md#general-cleanup-first)
+[Feder](https://github.com/KyleDerZweite/feder) is the consuming desktop dictation
+app; **federfine** is its dedicated ML, benchmark (`benchmark/`), and training lab.
+`federfine` reads Feder's Journal (`~/.local/share/feder/app/journal.sqlite3` and
+audio files) strictly **read-only** for evaluation, error analysis, and fine-tuning.
+When a model wins an evaluation, its declarative entry is written to
+`~/.local/share/feder/app/models.json`, which Feder hot-reloads alongside
+`settings.json` and `dictionary.json`.
+
+Our [training strategy](docs/internals/01_architecture.md#general-cleanup-first)
 starts with a general cleanup model trained on synthetic dictation. A private
 second pass will adapt it to your vocabulary and the mistakes your recognizer
 makes. You can also fine-tune Whisper separately on verbatim transcripts.

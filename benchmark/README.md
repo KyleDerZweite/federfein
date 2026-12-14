@@ -3,6 +3,46 @@
 This directory evaluates speech recognition, text cleanup and their composition
 without changing Feder's live model, Journal or insertion behavior.
 
+## Repo boundary & `models.json` handoff
+
+`federfine` is the ML/benchmark lab; `feder` is the consuming desktop app.
+
+- **Read-only Journal access:** `federbench import-journal` opens
+  `~/.local/share/feder/app/journal.sqlite3` in read-only mode and references
+  original audio files in `~/.local/share/feder/app/audio/` without modifying or
+  copying them. Private transcripts stay in ignored `data/` and `runs/` and are
+  never committed.
+- **Hot-reloadable model handoff:** `feder` watches `~/.local/share/feder/app/`
+  for changes to `settings.json`, `dictionary.json`, and `models.json`. When a
+  benchmarked ASR model wins, add or update its entry in
+  `~/.local/share/feder/app/models.json` (`id`, `label`, `short_label`, `badge`,
+  `metrics`, `description`, `engine` [`transcribe_cpp` | `whisper_cpp`],
+  `default_filename`, `path`, `size_bytes`, `recommended`) so `feder` picks it
+  up automatically.
+
+## Parakeet Ultra Q8_0 vs FermionResearch/Phonon-2.5
+
+`federbench` supports both `transcribe_cpp` (via `replay-v042` +
+`libtranscribe.so`) and `phonon` (`fermion-research` CLI for
+`FermionResearch/Phonon-2.5`, 156 MB, 25 languages). To compare both models on
+private DE/EN code-switching Journal clips (without committing any private
+transcripts):
+
+```sh
+cd benchmark
+uv run --locked python -m federbench import-journal \
+  --database "$HOME/.local/share/feder/app/journal.sqlite3" \
+  --audio-root "$HOME/.local/share/feder/app"
+# Install Phonon CLI in an isolated tool env if not yet present:
+# uv tool install fermion-research
+uv run --locked python -m federbench run-suite \
+  --config configs/asr-parakeet-vs-phonon.example.json \
+  --output runs/parakeet-vs-phonon
+```
+
+Attach local human references with `attach-references` before computing WER/CER
+on private clips; unconfirmed Journal rows remain inspection-only.
+
 ## Contract
 
 Dataset import owns immutable source captures and normalized sample manifests.
