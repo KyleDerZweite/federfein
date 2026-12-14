@@ -45,3 +45,6 @@ checkpoints/
 *.webm
 !/meaning.jsonl
 !/tests/intent_cases.jsonl
+
+!experiments/contrast.jsonl
+!experiments/literals.jsonl

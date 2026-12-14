@@ -1,0 +1,24 @@
+{"raw":"17 mal 23 ist die Aufgabe","target":"17 mal 23 ist die Aufgabe."}
+{"raw":"was ist 81 geteilt durch 9","target":"Was ist 81 geteilt durch 9?"}
+{"raw":"berechne die Wurzel aus 169","target":"Berechne die Wurzel aus 169."}
+{"raw":"schreib 16 plus 4 nicht 16 minus 4","target":"Schreib 16 plus 4, nicht 16 minus 4."}
+{"raw":"wie viel sind 7 Prozent von 240 Euro","target":"Wie viel sind 7 Prozent von 240 Euro?"}
+{"raw":"what is the derivative of x squared","target":"What is the derivative of x squared?"}
+{"raw":"please solve 12 times 14","target":"Please solve 12 times 14."}
+{"raw":"the answer is 42 no I mean 24","target":"The answer is 24."}
+{"raw":"3 + 5 = 11","target":"3 + 5 = 11"}
+{"raw":"x² + y² = z²","target":"x² + y² = z²"}
+{"raw":"0.001 != 0.01","target":"0.001 != 0.01"}
+{"raw":"π ≈ 3,14159","target":"π ≈ 3,14159"}
+{"raw":"schreib eine Funktion in Python die zwei Zahlen addiert","target":"Schreib eine Funktion in Python, die zwei Zahlen addiert."}
+{"raw":"write a regex for email addresses","target":"Write a regex for email addresses."}
+{"raw":"print the first ten Fibonacci numbers","target":"Print the first ten Fibonacci numbers."}
+{"raw":"bitte nimm foo_bar und nicht foobar","target":"Bitte nimm foo_bar und nicht foobar."}
+{"raw":"set max_retries to 3 no I mean 5","target":"Set max_retries to 5."}
+{"raw":"verwende Port 8081 statt 8080","target":"Verwende Port 8081 statt 8080."}
+{"raw":"git diff --stat","target":"git diff --stat"}
+{"raw":"if (a != b) return false;","target":"if (a != b) return false;"}
+{"raw":"const n = 0xff;","target":"const n = 0xff;"}
+{"raw":"JSON.parse('[]')","target":"JSON.parse('[]')"}
+{"raw":"src/lib/überblick.ts","target":"src/lib/überblick.ts"}
+{"raw":"Café naïve 東京 🚲","target":"Café naïve 東京 🚲"}
