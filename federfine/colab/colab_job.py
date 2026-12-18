@@ -41,7 +41,9 @@ def monitor(cli, name, folder, deadline, keepalive_every=9):
         polls += 1
         if keepalive_every and polls % keepalive_every == 0:
             try:
-                cli("exec", "-s", name, "-f", "federfine/colab/keepalive.py", timeout=30)
+                cli(
+                    "exec", "-s", name, "-f", "federfine/colab/keepalive.py", timeout=30
+                )
             except subprocess.SubprocessError:
                 pass
         try:

@@ -21,12 +21,52 @@ HOMOPHONES = {
 }
 
 NUMBER_WORDS = {
-    "de": ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben",
-           "acht", "neun", "zehn", "elf", "zwölf", "dreizehn", "vierzehn",
-           "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn", "zwanzig"],
-    "en": ["zero", "one", "two", "three", "four", "five", "six", "seven",
-           "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
-           "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"],
+    "de": [
+        "null",
+        "eins",
+        "zwei",
+        "drei",
+        "vier",
+        "fünf",
+        "sechs",
+        "sieben",
+        "acht",
+        "neun",
+        "zehn",
+        "elf",
+        "zwölf",
+        "dreizehn",
+        "vierzehn",
+        "fünfzehn",
+        "sechzehn",
+        "siebzehn",
+        "achtzehn",
+        "neunzehn",
+        "zwanzig",
+    ],
+    "en": [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
+    ],
 }
 
 
@@ -60,9 +100,14 @@ def _corrupt_german_noun_lowercase(text, rng, lang):
     if lang != "de":
         return None
     tokens = _tokens(text)
-    candidates = [i for i, tok in enumerate(tokens)
-                  if i > 0 and tok[:1].isupper() and not tok.isupper()
-                  and _strip_token(tok).isalpha()]
+    candidates = [
+        i
+        for i, tok in enumerate(tokens)
+        if i > 0
+        and tok[:1].isupper()
+        and not tok.isupper()
+        and _strip_token(tok).isalpha()
+    ]
     if not candidates:
         return None
     index = rng.choice(candidates)
@@ -90,8 +135,9 @@ def _corrupt_duplicate_word(text, rng, lang):
 
 def _corrupt_drop_word(text, rng, lang):
     tokens = _tokens(text)
-    candidates = [i for i, tok in enumerate(tokens)
-                  if i > 0 and len(_strip_token(tok)) > 3]
+    candidates = [
+        i for i, tok in enumerate(tokens) if i > 0 and len(_strip_token(tok)) > 3
+    ]
     if not candidates:
         return None
     del tokens[rng.choice(candidates)]
@@ -104,14 +150,16 @@ def _corrupt_homophone_swap(text, rng, lang):
     candidates = []
     for i, tok in enumerate(tokens):
         core = _strip_token(tok)
-        if core.lower() in swaps and not (i == 0 and tok[:1].isupper() and core.lower() == "to"):
+        if core.lower() in swaps and not (
+            i == 0 and tok[:1].isupper() and core.lower() == "to"
+        ):
             candidates.append(i)
     if not candidates:
         return None
     index = rng.choice(candidates)
     token = tokens[index]
-    leading = token[:len(token) - len(token.lstrip(".,!?;:\"'()"))]
-    trailing = token[len(leading) + len(_strip_token(token)):]
+    leading = token[: len(token) - len(token.lstrip(".,!?;:\"'()"))]
+    trailing = token[len(leading) + len(_strip_token(token)) :]
     replacement = swaps[_strip_token(token).lower()]
     if token[:1].isupper():
         replacement = replacement.capitalize()
@@ -121,21 +169,31 @@ def _corrupt_homophone_swap(text, rng, lang):
 
 def _corrupt_digits_to_words(text, rng, lang):
     tokens = _tokens(text)
-    candidates = [i for i, tok in enumerate(tokens)
-                  if _strip_token(tok).isdigit() and int(_strip_token(tok)) <= 20]
+    candidates = [
+        i
+        for i, tok in enumerate(tokens)
+        if _strip_token(tok).isdigit() and int(_strip_token(tok)) <= 20
+    ]
     if not candidates:
         return None
     index = rng.choice(candidates)
     token = tokens[index]
-    trailing = token[len(_strip_token(token)):] if not token.startswith(_strip_token(token)) else token[len(_strip_token(token)):]
+    trailing = (
+        token[len(_strip_token(token)) :]
+        if not token.startswith(_strip_token(token))
+        else token[len(_strip_token(token)) :]
+    )
     tokens[index] = NUMBER_WORDS[lang][int(_strip_token(token))] + trailing
     return " ".join(tokens)
 
 
 def _corrupt_self_correction(text, rng, lang):
     tokens = _tokens(text)
-    candidates = [i for i, tok in enumerate(tokens)
-                  if _strip_token(tok).isdigit() and int(_strip_token(tok)) < 1000]
+    candidates = [
+        i
+        for i, tok in enumerate(tokens)
+        if _strip_token(tok).isdigit() and int(_strip_token(tok)) < 1000
+    ]
     if not candidates:
         return None
     index = rng.choice(candidates)
@@ -143,8 +201,11 @@ def _corrupt_self_correction(text, rng, lang):
     wrong = original + rng.choice([1, 2, -1]) if original > 0 else original + 1
     if wrong < 0:
         wrong = original + 1
-    phrase = (f"{wrong}, äh nein, doch {original}" if lang == "de"
-              else f"{wrong}, uh no, actually {original}")
+    phrase = (
+        f"{wrong}, äh nein, doch {original}"
+        if lang == "de"
+        else f"{wrong}, uh no, actually {original}"
+    )
     tokens[index] = phrase
     return " ".join(tokens)
 
@@ -202,13 +263,15 @@ def generate_pairs(seed_records, variants=4, seed=20261212):
             raw, errors = corrupt_variant(record["text"], record["lang"], rng)
             if not errors or raw == record["text"]:
                 continue
-            pairs.append({
-                "lang": record["lang"],
-                "raw": raw,
-                "reference": record["text"],
-                "errors": errors,
-                "source_index": index,
-            })
+            pairs.append(
+                {
+                    "lang": record["lang"],
+                    "raw": raw,
+                    "reference": record["text"],
+                    "errors": errors,
+                    "source_index": index,
+                }
+            )
     return pairs
 
 

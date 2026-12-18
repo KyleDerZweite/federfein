@@ -19,7 +19,10 @@ def main():
         raise RuntimeError("Expected a T4, L4, G4 or A100")
     has_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
     micro_batch = "4" if has_bf16 else "1"
-    print(f"Precision: {'BF16' if has_bf16 else 'FP16 + GradScaler'}, micro-batch={micro_batch}", flush=True)
+    print(
+        f"Precision: {'BF16' if has_bf16 else 'FP16 + GradScaler'}, micro-batch={micro_batch}",
+        flush=True,
+    )
     os.environ["USE_HUB_KERNELS"] = "0"
     with ZipFile(root / "input.zip") as data:
         data.extractall(root)

@@ -12,14 +12,28 @@ from .metrics import normalize
 
 def download(names):
     from huggingface_hub import snapshot_download
+
     catalog = read_json(ROOT / "configs/datasets.json")
     for name in names:
         cfg = catalog[name]
         location = DATA / "sources" / name
-        snapshot_download(repo_id=cfg["repo"], repo_type="dataset", revision=cfg["revision"],
-                          allow_patterns=cfg["patterns"], local_dir=location, max_workers=3)
-        files = [{"path": str(p.relative_to(location)), "bytes": p.stat().st_size, "sha256": file_digest(p)}
-                 for p in sorted(location.rglob("*")) if p.is_file() and ".cache" not in p.parts and p.name != "capture.json"]
+        snapshot_download(
+            repo_id=cfg["repo"],
+            repo_type="dataset",
+            revision=cfg["revision"],
+            allow_patterns=cfg["patterns"],
+            local_dir=location,
+            max_workers=3,
+        )
+        files = [
+            {
+                "path": str(p.relative_to(location)),
+                "bytes": p.stat().st_size,
+                "sha256": file_digest(p),
+            }
+            for p in sorted(location.rglob("*"))
+            if p.is_file() and ".cache" not in p.parts and p.name != "capture.json"
+        ]
         write_json(location / "capture.json", {**cfg, "files": files})
         print(name, "downloaded", len(files), "files", flush=True)
 
@@ -33,10 +47,16 @@ def nyra_text(text):
 
 def split_for(sample, group):
     # The first 30 examples were inspected before this protocol existed.
-    if sample["dataset"] in {"nyra", "sotto"} and sample["source_split"] in {"test", "validation"} and sample["source_index"] < 30:
+    if (
+        sample["dataset"] in {"nyra", "sotto"}
+        and sample["source_split"] in {"test", "validation"}
+        and sample["source_index"] < 30
+    ):
         return "exploratory"
     if sample["dataset"] == "fleurs":
-        return {"train": "train", "validation": "val", "test": "test"}[sample["source_split"]]
+        return {"train": "train", "validation": "val", "test": "test"}[
+            sample["source_split"]
+        ]
     if sample["dataset"] == "sotto" and sample["source_split"] == "train":
         return "train"
     bucket = int(group[:8], 16) % 10
@@ -46,6 +66,7 @@ def split_for(sample, group):
 def prepare(names, per_split=40):
     """Materialize a fixed small suite; keep full source snapshots separately."""
     import pyarrow.parquet as pq
+
     if per_split < 1:
         raise ValueError("per_split must be positive")
     samples, seen = [], set()
@@ -54,20 +75,46 @@ def prepare(names, per_split=40):
         counters = Counter()
         for file in sorted((DATA / "sources" / name).rglob("*.parquet")):
             source_split = file.name.split("-")[0]
-            language = file.parent.name if name == "fleurs" else "de" if name == "nyra" else "en"
+            language = (
+                file.parent.name
+                if name == "fleurs"
+                else "de"
+                if name == "nyra"
+                else "en"
+            )
             index = 0
             for batch in pq.ParquetFile(file).iter_batches(batch_size=64):
                 for row in batch.to_pylist():
-                    literal = row.get("verbatim_transcript", row.get("raw_transcription", row.get("transcription")))
+                    literal = row.get(
+                        "verbatim_transcript",
+                        row.get("raw_transcription", row.get("transcription")),
+                    )
                     intended = row.get("intended_transcript", row.get("output"))
                     text = nyra_text(literal) if name == "nyra" else row.get("input")
                     identity = str(row.get("id", index))
-                    sample = {"id": name + "-" + digest([language, source_split, identity])[:16], "dataset": name,
-                              "language": language, "source_split": source_split, "source_index": index,
-                              "source_id": identity, "source_revision": cfg["revision"], "license": cfg["license"],
-                              "privacy": "public", "literal_reference": nyra_text(literal) if name == "nyra" else literal, "source_literal_reference": literal, "intended_reference": intended,
-                              "reference_status": "dataset_reference", "input_text": text,
-                              "input_adaptation": "nyra-spoken-fillers-v1" if name == "nyra" else "none"}
+                    sample = {
+                        "id": name
+                        + "-"
+                        + digest([language, source_split, identity])[:16],
+                        "dataset": name,
+                        "language": language,
+                        "source_split": source_split,
+                        "source_index": index,
+                        "source_id": identity,
+                        "source_revision": cfg["revision"],
+                        "license": cfg["license"],
+                        "privacy": "public",
+                        "literal_reference": nyra_text(literal)
+                        if name == "nyra"
+                        else literal,
+                        "source_literal_reference": literal,
+                        "intended_reference": intended,
+                        "reference_status": "dataset_reference",
+                        "input_text": text,
+                        "input_adaptation": "nyra-spoken-fillers-v1"
+                        if name == "nyra"
+                        else "none",
+                    }
                     index += 1
                     # Intended wording groups duplicated content across all source splits.
                     group = digest(normalize(intended or literal or text or ""))
@@ -85,8 +132,18 @@ def prepare(names, per_split=40):
                     if audio:
                         blob = audio.get("bytes")
                         if blob is None:
-                            raise ValueError(f"{name}: parquet audio does not contain bytes")
-                        path = DATA / "audio" / name / (sample["id"] + Path(audio.get("path") or "clip.wav").suffix)
+                            raise ValueError(
+                                f"{name}: parquet audio does not contain bytes"
+                            )
+                        path = (
+                            DATA
+                            / "audio"
+                            / name
+                            / (
+                                sample["id"]
+                                + Path(audio.get("path") or "clip.wav").suffix
+                            )
+                        )
                         path.parent.mkdir(parents=True, exist_ok=True)
                         path.write_bytes(blob)
                         sample["audio_path"] = str(path.relative_to(ROOT))
@@ -95,7 +152,10 @@ def prepare(names, per_split=40):
                     counters[key] += 1
             # Do not stop scanning early: duplicate detection must precede final counts.
         print(name, dict(counters), flush=True)
-    write_json(DATA / "samples.json", {"schema_version": 1, "protocol": "feder-mini-v1", "samples": samples})
+    write_json(
+        DATA / "samples.json",
+        {"schema_version": 1, "protocol": "feder-mini-v1", "samples": samples},
+    )
     return samples
 
 
@@ -113,11 +173,22 @@ def import_journal(database, audio_root):
         audio = (audio_root / row["audio_path"]).resolve()
         if not audio.is_relative_to(audio_root) or not audio.is_file():
             continue
-        sample = {"id": "journal-" + row["id"], "dataset": "journal", "language": "auto", "split": "inspection",
-                  "privacy": "private", "reference_status": "unconfirmed_transcript", "literal_reference": None,
-                  "intended_reference": None, "input_text": row["raw_text"], "historical_transcript": row["raw_text"],
-                  "historical_configuration": json.loads(row["config_json"]), "audio_path": str(audio),
-                  "audio_sha256": file_digest(audio), "group_id": digest(normalize(row["raw_text"]))}
+        sample = {
+            "id": "journal-" + row["id"],
+            "dataset": "journal",
+            "language": "auto",
+            "split": "inspection",
+            "privacy": "private",
+            "reference_status": "unconfirmed_transcript",
+            "literal_reference": None,
+            "intended_reference": None,
+            "input_text": row["raw_text"],
+            "historical_transcript": row["raw_text"],
+            "historical_configuration": json.loads(row["config_json"]),
+            "audio_path": str(audio),
+            "audio_sha256": file_digest(audio),
+            "group_id": digest(normalize(row["raw_text"])),
+        }
         samples.append(sample)
     connection.close()
     write_json(DATA / "journal.json", {"schema_version": 1, "samples": samples})
@@ -131,7 +202,9 @@ def attach_references(samples_path, references_path, output):
     for reference in annotations:
         if reference["id"] not in by_id:
             raise ValueError("Reference names an unknown sample")
-        if not any(key in reference for key in ["literal_reference", "intended_reference"]):
+        if not any(
+            key in reference for key in ["literal_reference", "intended_reference"]
+        ):
             raise ValueError("Human review must supply an explicit reference")
         if not reference.get("reviewed_by") or not reference.get("reviewed_at"):
             raise ValueError("Human references require reviewer and date")
@@ -142,7 +215,10 @@ def attach_references(samples_path, references_path, output):
                     raise ValueError("A confirmed reference must be nonempty text")
                 sample[key] = reference[key]
         sample["reference_status"] = "human_confirmed"
-        sample["reviewed_by"], sample["reviewed_at"] = reference["reviewed_by"], reference["reviewed_at"]
+        sample["reviewed_by"], sample["reviewed_at"] = (
+            reference["reviewed_by"],
+            reference["reviewed_at"],
+        )
     if Path(output).resolve() == Path(samples_path).resolve() or Path(output).exists():
         raise FileExistsError("Write reviewed samples to a new manifest")
     write_json(output, data)

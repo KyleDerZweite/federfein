@@ -11,7 +11,7 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
-from .common import ROOT, RUNS, digest, file_digest, read_json, write_json
+from .common import ROOT, digest, file_digest, read_json, write_json
 from .metrics import VERSION, flags, score
 
 
@@ -44,26 +44,49 @@ def provenance(config):
                 if resolved.is_file():
                     result[field + "_sha256"] = file_digest(resolved)
     if "weights_sha256" in result:
-        if config.get("weights_sha256") and config["weights_sha256"] != result["weights_sha256"]:
+        if (
+            config.get("weights_sha256")
+            and config["weights_sha256"] != result["weights_sha256"]
+        ):
             raise ValueError("Model weights do not match the configured digest")
         result["identity_status"] = "verified_local_file"
-    if config.get("projector_sha256") and config["projector_sha256"] != result.get("projector_sha256"):
+    if config.get("projector_sha256") and config["projector_sha256"] != result.get(
+        "projector_sha256"
+    ):
         raise ValueError("Audio projector does not match the configured digest")
     return result
 
 
 def chat(config, prompt, text):
-    payload = {"model": config["model"], "messages": [{"role": "system", "content": prompt},
-               {"role": "user", "content": json.dumps({"dictation": text}, ensure_ascii=False)}],
-               "temperature": config.get("temperature", 0.1), "seed": 42,
-               "max_tokens": config.get("max_tokens", 2048), "stream": False,
-               "chat_template_kwargs": {"enable_thinking": False}}
-    request = urllib.request.Request(config["endpoint"].rstrip("/") + "/chat/completions",
-        data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=config.get("timeout_s", 120)) as response:
+    payload = {
+        "model": config["model"],
+        "messages": [
+            {"role": "system", "content": prompt},
+            {
+                "role": "user",
+                "content": json.dumps({"dictation": text}, ensure_ascii=False),
+            },
+        ],
+        "temperature": config.get("temperature", 0.1),
+        "seed": 42,
+        "max_tokens": config.get("max_tokens", 2048),
+        "stream": False,
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+    request = urllib.request.Request(
+        config["endpoint"].rstrip("/") + "/chat/completions",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(
+        request, timeout=config.get("timeout_s", 120)
+    ) as response:
         result = json.load(response)
     choice = result["choices"][0]
-    return choice["message"].get("content") or "", {"finish_reason": choice["finish_reason"], "usage": result.get("usage")}
+    return choice["message"].get("content") or "", {
+        "finish_reason": choice["finish_reason"],
+        "usage": result.get("usage"),
+    }
 
 
 def transcribe(config, sample, work):
@@ -73,33 +96,112 @@ def transcribe(config, sample, work):
     if sample.get("audio_sha256") and file_digest(source) != sample["audio_sha256"]:
         raise ValueError("Audio bytes no longer match the frozen sample manifest")
     wav = work / "input.wav"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-ar", "16000", "-ac", "1", str(wav)],
-                   check=True, capture_output=True, timeout=60)
-    config = {k: os.path.expandvars(str(v)) if isinstance(v, str) else v for k, v in config.items()}
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(source),
+            "-ar",
+            "16000",
+            "-ac",
+            "1",
+            str(wav),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    config = {
+        k: os.path.expandvars(str(v)) if isinstance(v, str) else v
+        for k, v in config.items()
+    }
     env = None
     if config["kind"] == "whisper":
         output = work / "whisper"
-        command = [config["binary"], "-m", config["weights"], "-f", str(wav), "-l", "auto", "-t", str(config.get("threads", 8)),
-                   "-bs", "5", "-otxt", "-of", str(output), "-dev", str(config.get("gpu_device", 1))]
+        command = [
+            config["binary"],
+            "-m",
+            config["weights"],
+            "-f",
+            str(wav),
+            "-l",
+            "auto",
+            "-t",
+            str(config.get("threads", 8)),
+            "-bs",
+            "5",
+            "-otxt",
+            "-of",
+            str(output),
+            "-dev",
+            str(config.get("gpu_device", 1)),
+        ]
     elif config["kind"] == "transcribe_cpp":
-        command = [config["binary"], config["weights"], str(wav), str(config.get("language", "auto"))]
+        command = [
+            config["binary"],
+            config["weights"],
+            str(wav),
+            str(config.get("language", "auto")),
+        ]
         if config.get("backend") == "cpu":
             command.append("cpu")
         if config.get("libdir"):
             existing_ld = os.environ.get("LD_LIBRARY_PATH", "")
-            ld_path = f"{config['libdir']}:{existing_ld}" if existing_ld else config["libdir"]
-            env = {**os.environ, "DIPPER_TRANSCRIBE_LIBDIR": config["libdir"], "LD_LIBRARY_PATH": ld_path}
+            ld_path = (
+                f"{config['libdir']}:{existing_ld}" if existing_ld else config["libdir"]
+            )
+            env = {
+                **os.environ,
+                "DIPPER_TRANSCRIBE_LIBDIR": config["libdir"],
+                "LD_LIBRARY_PATH": ld_path,
+            }
     elif config["kind"] == "phonon":
         template = config.get("args") or ["transcribe", "{wav}", "--model", "{model}"]
         model_id = config.get("model_id", config["model"])
         command = [config.get("binary", "phonon")] + [
-            os.path.expandvars(str(arg)).format(wav=str(wav), model=model_id) for arg in template
+            os.path.expandvars(str(arg)).format(wav=str(wav), model=model_id)
+            for arg in template
         ]
     else:
-        command = [config["binary"], "-m", config["weights"], "-mm", config["projector"], "--audio", str(wav),
-                   "-sys", "Perform ASR.", "-p", "<__media__>", "--temp", "0", "--device", config.get("device", "Vulkan1"), "-ngl", "99",
-                   "-t", "8", "-c", "8192", "-n", "2048", "--single-turn", "--no-display-prompt", "--simple-io", "--no-show-timings"]
-    proc = subprocess.run(command, capture_output=True, text=True, timeout=config.get("timeout_s", 300), env=env)
+        command = [
+            config["binary"],
+            "-m",
+            config["weights"],
+            "-mm",
+            config["projector"],
+            "--audio",
+            str(wav),
+            "-sys",
+            "Perform ASR.",
+            "-p",
+            "<__media__>",
+            "--temp",
+            "0",
+            "--device",
+            config.get("device", "Vulkan1"),
+            "-ngl",
+            "99",
+            "-t",
+            "8",
+            "-c",
+            "8192",
+            "-n",
+            "2048",
+            "--single-turn",
+            "--no-display-prompt",
+            "--simple-io",
+            "--no-show-timings",
+        ]
+    proc = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        timeout=config.get("timeout_s", 300),
+        env=env,
+    )
     (work / "stdout.txt").write_text(proc.stdout)
     (work / "stderr.txt").write_text(proc.stderr)
     if proc.returncode:
@@ -111,9 +213,13 @@ def transcribe(config, sample, work):
         try:
             payload = json.loads(proc.stdout)
         except json.JSONDecodeError as exc:
-            raise RuntimeError("Unrecognized transcribe_cpp JSON output; raw output retained") from exc
+            raise RuntimeError(
+                "Unrecognized transcribe_cpp JSON output; raw output retained"
+            ) from exc
         if not payload.get("success") or not isinstance(payload.get("text"), str):
-            raise RuntimeError(f"transcribe_cpp failed: {payload.get('error', 'unknown')}")
+            raise RuntimeError(
+                f"transcribe_cpp failed: {payload.get('error', 'unknown')}"
+            )
         return payload["text"].strip(), {
             "finish_reason": "unknown",
             "command": command,
@@ -129,7 +235,10 @@ def transcribe(config, sample, work):
             try:
                 payload = json.loads(raw)
                 if isinstance(payload.get("text"), str):
-                    return payload["text"].strip(), {"finish_reason": "unknown", "command": command}
+                    return payload["text"].strip(), {
+                        "finish_reason": "unknown",
+                        "command": command,
+                    }
             except json.JSONDecodeError:
                 pass
         return raw, {"finish_reason": "unknown", "command": command}
@@ -144,21 +253,41 @@ def summarize(rows):
     scored = [r["score"] for r in rows if r.get("score") is not None]
     words = sum(s["reference_words"] for s in scored)
     chars = sum(s["reference_characters"] for s in scored)
-    return {"samples": len(rows), "scored_samples": len(scored), "failed_samples": sum(bool(r.get("error")) for r in rows),
-            "wer": sum(s["word_errors"] for s in scored) / words if words else None,
-            "cer": sum(s["character_errors"] for s in scored) / chars if chars else None,
-            "exact_match_rate": sum(s["exact"] for s in scored) / len(scored) if scored else None,
-            "latency_median_s": statistics.median([r["elapsed_s"] for r in rows]) if rows else None,
-            "word_errors": sum(s["word_errors"] for s in scored), "reference_words": words,
-            "flags": {key: sum(bool(r["flags"][key]) for r in rows) for key in rows[0]["flags"]} if rows else {},
-            "unknown_flags": {key: sum(r["flags"][key] is None for r in rows) for key in rows[0]["flags"]} if rows else {}}
+    return {
+        "samples": len(rows),
+        "scored_samples": len(scored),
+        "failed_samples": sum(bool(r.get("error")) for r in rows),
+        "wer": sum(s["word_errors"] for s in scored) / words if words else None,
+        "cer": sum(s["character_errors"] for s in scored) / chars if chars else None,
+        "exact_match_rate": sum(s["exact"] for s in scored) / len(scored)
+        if scored
+        else None,
+        "latency_median_s": statistics.median([r["elapsed_s"] for r in rows])
+        if rows
+        else None,
+        "word_errors": sum(s["word_errors"] for s in scored),
+        "reference_words": words,
+        "flags": {
+            key: sum(bool(r["flags"][key]) for r in rows) for key in rows[0]["flags"]
+        }
+        if rows
+        else {},
+        "unknown_flags": {
+            key: sum(r["flags"][key] is None for r in rows) for key in rows[0]["flags"]
+        }
+        if rows
+        else {},
+    }
 
 
 def evaluate(samples, config, task, prompt, output, label="", upstream=None):
     if task not in {"asr", "cleanup", "chain"}:
         raise ValueError("Unknown task")
     ids = [sample["id"] for sample in samples]
-    if len(ids) != len(set(ids)) or any(not re.fullmatch(r"[A-Za-z0-9._-]+", value) or value in {".", ".."} for value in ids):
+    if len(ids) != len(set(ids)) or any(
+        not re.fullmatch(r"[A-Za-z0-9._-]+", value) or value in {".", ".."}
+        for value in ids
+    ):
         raise ValueError("Sample IDs must be unique safe filenames")
     output = Path(output)
     if output.exists():
@@ -170,14 +299,35 @@ def evaluate(samples, config, task, prompt, output, label="", upstream=None):
     previous = {r["sample_id"]: r for r in prior_run["rows"]} if prior_run else {}
     if prior_run and len(previous) != len(prior_run["rows"]):
         raise ValueError("Duplicate upstream sample IDs")
-    if task == "chain" and any(previous.get(s["id"], {}).get("sample_sha256") != digest(s) for s in samples):
-        raise ValueError("Upstream ASR sample identity does not match the selected manifest")
-    manifest = {"schema_version": 1, "id": output.name, "label": label or output.name, "task": task,
-                "configuration": config, "provenance": provenance(config), "prompt": prompt, "prompt_id": digest(prompt)[:16], "normalization": VERSION,
-                "sample_ids": [s["id"] for s in samples], "sample_manifest_sha256": digest(samples),
-                "upstream_run_sha256": file_digest(upstream) if upstream else None,
-                "upstream_model": prior_run["configuration"].get("model") if prior_run else None,
-                "upstream_identity_status": prior_run.get("provenance", {}).get("identity_status", "unverified") if prior_run else None, "rows": []}
+    if task == "chain" and any(
+        previous.get(s["id"], {}).get("sample_sha256") != digest(s) for s in samples
+    ):
+        raise ValueError(
+            "Upstream ASR sample identity does not match the selected manifest"
+        )
+    manifest = {
+        "schema_version": 1,
+        "id": output.name,
+        "label": label or output.name,
+        "task": task,
+        "configuration": config,
+        "provenance": provenance(config),
+        "prompt": prompt,
+        "prompt_id": digest(prompt)[:16],
+        "normalization": VERSION,
+        "sample_ids": [s["id"] for s in samples],
+        "sample_manifest_sha256": digest(samples),
+        "upstream_run_sha256": file_digest(upstream) if upstream else None,
+        "upstream_model": prior_run["configuration"].get("model")
+        if prior_run
+        else None,
+        "upstream_identity_status": prior_run.get("provenance", {}).get(
+            "identity_status", "unverified"
+        )
+        if prior_run
+        else None,
+        "rows": [],
+    }
     for sample in samples:
         if task == "asr" and not sample.get("audio_path"):
             continue
@@ -206,18 +356,46 @@ def evaluate(samples, config, task, prompt, output, label="", upstream=None):
                 exc.close()
             error = f"{type(exc).__name__}: {exc}"
         stage_elapsed = time.monotonic() - started
-        elapsed = stage_elapsed + (previous.get(sample["id"], {}).get("elapsed_s", 0) if task == "chain" else 0)
-        reference = sample.get("literal_reference" if task == "asr" else "intended_reference")
-        row = {"sample_id": sample["id"], "sample_sha256": digest(sample), "dataset": sample["dataset"], "language": sample["language"], "split": sample["split"],
-               "privacy": sample["privacy"], "license": sample["license"] if "license" in sample else "private",
-               "reference_status": sample["reference_status"], "source_revision": sample.get("source_revision"), "input": source, "reference": reference, "output": text,
-               "elapsed_s": elapsed, "stage_elapsed_s": stage_elapsed, "metadata": metadata, "error": error,
-               "score": score(reference, text) if reference is not None else None,
-               "flags": flags(reference if task == "asr" and reference is not None else source, text, metadata.get("finish_reason"))}
+        elapsed = stage_elapsed + (
+            previous.get(sample["id"], {}).get("elapsed_s", 0) if task == "chain" else 0
+        )
+        reference = sample.get(
+            "literal_reference" if task == "asr" else "intended_reference"
+        )
+        row = {
+            "sample_id": sample["id"],
+            "sample_sha256": digest(sample),
+            "dataset": sample["dataset"],
+            "language": sample["language"],
+            "split": sample["split"],
+            "privacy": sample["privacy"],
+            "license": sample["license"] if "license" in sample else "private",
+            "reference_status": sample["reference_status"],
+            "source_revision": sample.get("source_revision"),
+            "input": source,
+            "reference": reference,
+            "output": text,
+            "elapsed_s": elapsed,
+            "stage_elapsed_s": stage_elapsed,
+            "metadata": metadata,
+            "error": error,
+            "score": score(reference, text) if reference is not None else None,
+            "flags": flags(
+                reference if task == "asr" and reference is not None else source,
+                text,
+                metadata.get("finish_reason"),
+            ),
+        }
         manifest["rows"].append(row)
         manifest["summary"] = summarize(manifest["rows"])
         write_json(output / "run.json", manifest)
-        print(output.name, len(manifest["rows"]), sample["dataset"], "failed" if error else "ok", flush=True)
+        print(
+            output.name,
+            len(manifest["rows"]),
+            sample["dataset"],
+            "failed" if error else "ok",
+            flush=True,
+        )
     if not manifest["rows"]:
         raise ValueError("No eligible samples for this task")
     return manifest
