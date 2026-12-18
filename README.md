@@ -16,8 +16,11 @@
 
 <p align="center"><img src=".github/readme/hero.webp" width="100%" alt="A turquoise waveform passes through a feather and becomes lines of text." /></p>
 
-[Feder](https://github.com/KyleDerZweite/feder) is the consuming desktop dictation
-app; **federfine** is its dedicated ML, benchmark (`benchmark/`), and training lab.
+**federfine** is an open-source (MIT) Python 3.11+ fine-tuning, evaluation, and
+benchmarking lab for speech recognition (Whisper) and dictation text cleanup
+(`Qwen3.5-0.8B` LoRA and full fine-tuning), built for local and Google Colab
+workflows alongside the [Feder](https://github.com/KyleDerZweite/feder) desktop
+dictation app.
 `federfine` reads Feder's Journal (`~/.local/share/feder/app/journal.sqlite3` and
 audio files) strictly **read-only** for evaluation, error analysis, and fine-tuning.
 When a model wins an evaluation, its declarative entry is written to
